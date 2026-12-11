@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>綴 — TSUZURI｜スマホで作って渡せる封筒＆3Dカード設計室</title>
+  <meta name="description" content="封蝋が開く3D封筒付きの招待状・案内状・デジタル名刺をスマホ1台で作成。登録不要・動くURLのままLINEやSNSで送れるデジタル文具。" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c1b18'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%239e282c' stroke='%23e07a7e' stroke-width='2'/%3E%3Ctext x='32' y='40' font-size='24' text-anchor='middle' fill='%23fff6f5' font-family='serif' font-weight='bold'%3E%E7%B6%B4%3C/text%3E%3C/svg%3E"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --stage-bg: #ebe5d8;
+      --env-back: #dad0bc;
+      --env-pocket: #e8dfd0;
+      --env-flap: #efe7d8;
+      --env-border: #c4b69c;
+      --card-bg: #fcfaf5;
+      --card-ink: #1e1c18;
+      --card-muted: #696256;
+      --card-accent: #8c6b32;
+      --card-accent-ink: #ffffff;
+      --card-border: #dcd2c0;
+      --seal-bg: #9e282c;
+      --seal-ring: #e07a7e;
+      --seal-ink: #fff6f5;
+      --flip-duration: 0.72s;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background-color: #f4f1ea;
+      color: #1c1b18;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+
+    .font-mincho {
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    @media (max-width: 1023px) {
+      input[type="text"],
+      input[type="url"],
+      input[type="date"],
+      textarea,
+      select {
+        font-size: 16px !important;
+      }
+    }
+
+    .studio-desk {
+      background-color: var(--stage-bg);
+      background-image:
+        linear-gradient(to right, rgba(28, 27, 24, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(28, 27, 24, 0.035) 1px, transparent 1px);
+      background-size: 24px 24px;
+      transition: background-color 0.35s ease;
+    }
+
+    .paper-grain {
+      background-image: radial-gradient(rgba(28, 25, 20, 0.055) 0.8px, transparent 0.8px);
+      background-size: 12px 12px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 376px;
+      background: var(--stage-bg);
+      border: 8px solid #1f1e1b;
+      border-radius: 36px;
+      box-shadow: 0 24px 60px rgba(20, 18, 14, 0.22);
+      padding: 18px 16px 20px;
+      position: relative;
+      transition: background-color 0.35s ease;
+    }
+
+    @media (max-width: 1023px) {
+      .phone-frame {
+        max-width: 368px;
+        border: none;
+        border-radius: 24px;
+        box-shadow: none;
+        background: transparent;
+        padding: 4px 6px 8px;
+      }
+      .phone-notch {
+        display: none !important;
+      }
+    }
+
+    .envelope-stage {
+      position: relative;
+      width: 100%;
+      max-width: 332px;
+      height: 368px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+
+    .envelope-shell {
+      position: relative;
+      width: 100%;
+      height: 214px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      background-color: var(--env-back);
+      border: 1.5px solid var(--env-border);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+      z-index: 1;
+    }
+
+    .card-riser {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+      height: 232px;
+      transform: translateY(20px) scale(0.88);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.35s ease,
+        visibility 0s linear 0.35s;
+      z-index: 5;
+      perspective: 1400px;
+      -webkit-perspective: 1400px;
+    }
+
+    .envelope-shell.is-open .card-riser {
+      transform: translateY(-122px) scale(1);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 30;
+      transition:
+        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.42s ease,
+        visibility 0s linear 0s;
+    }
+
+    .envelope-shell.motion-gentle.is-open .card-riser {
+      transition-duration: 1.05s;
+    }
+
+    .envelope-shell.motion-float.is-open .card-riser {
+      transform: translateY(-132px) scale(1.01);
+    }
+
+    .card-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background-color: var(--card-bg);
+      color: var(--card-ink);
+      border: 1.5px solid var(--card-border);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform;
+      transition: transform var(--flip-duration) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-face-front {
+      transform: rotateY(0deg);
+      -webkit-transform: rotateY(0deg);
+      z-index: 2;
+    }
+
+    .card-face-back {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card-3d.is-flipped .card-face-front {
+      transform: rotateY(-180deg);
+      -webkit-transform: rotateY(-180deg);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card-3d.is-flipped .card-face-back {
+      transform: rotateY(0deg);
+      -webkit-transform: rotateY(0deg);
+      z-index: 3;
+      pointer-events: auto;
+    }
+
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      border-radius: 13px;
+      overflow: hidden;
+    }
+
+    .envelope-shell.is-open .envelope-pocket {
+      z-index: 12;
+    }
+
+    .envelope-flap-btn {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 138px;
+      transform-origin: top center;
+      -webkit-transform-origin: top center;
+      transform: rotateX(0deg);
+      -webkit-transform: rotateX(0deg);
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 25;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+      display: block;
+      touch-action: manipulation;
+    }
+
+    .envelope-shell.is-open .envelope-flap-btn {
+      transform: rotateX(175deg);
+      -webkit-transform: rotateX(175deg);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .wax-seal-badge {
+      position: absolute;
+      left: 50%;
+      top: 98px;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background-color: var(--seal-bg);
+      color: var(--seal-ink);
+      border: 2px solid var(--seal-ring);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      font-weight: 700;
+      transition: transform 0.3s ease, opacity 0.35s ease;
+    }
+
+    .envelope-shell.is-open .wax-seal-badge {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.07); }
+    }
+
+    .envelope-shell:not(.is-open) .wax-seal-badge {
+      animation: sealPulse 2.5s ease-in-out infinite;
+    }
+
+    .mobile-bottom-nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    @media (max-width: 1023px) {
+      body:not(.is-viewer-mode) {
+        padding-bottom: 76px;
+      }
+    }
+
+    body.is-viewer-mode #studioHeader,
+    body.is-viewer-mode #mobileBottomNav,
+    body.is-viewer-mode #editorColumn,
+    body.is-viewer-mode #studioFooterHint,
+    body.is-viewer-mode #mobileQuickShareWrap {
+      display: none !important;
+    }
+
+    body.is-viewer-mode {
+      background-color: var(--stage-bg);
+    }
+
+    body.is-viewer-mode #mainGrid {
+      display: block !important;
+      max-width: none !important;
+    }
+
+    body.is-viewer-mode #previewColumn {
+      display: flex !important;
+      min-height: 100vh !important;
+      min-height: 100dvh !important;
+      justify-content: center !important;
+      gap: 14px;
+      padding: 20px 14px max(24px, env(safe-area-inset-bottom)) !important;
+    }
+
+    body.is-viewer-mode .phone-frame {
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      padding: 4px !important;
+      max-width: 368px;
+    }
+
+    body.is-viewer-mode .phone-notch {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- トップヘッダー -->
+  <header id="studioHeader" class="sticky top-0 z-40 bg-[#faf8f4]/95 backdrop-blur border-b border-[#ded8cc]">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <!-- ポータルサイトへの戻り導線付きロゴ -->
+      <a href="https://creativela-portal.creativela.workers.dev/" title="CreativeLA トップへ戻る" class="flex items-center gap-2.5 min-w-0 group">
+        <div class="w-8 h-8 rounded-full bg-[#9e282c] group-hover:bg-[#1c1b18] text-[#fff6f5] border border-[#e07a7e] flex items-center justify-center font-mincho font-bold text-sm shrink-0 transition">
+          綴
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-mincho font-bold text-sm sm:text-base tracking-wide whitespace-nowrap">綴 — TSUZURI</span>
+            <span class="hidden md:inline-block text-[10px] font-mono-code text-[#756e61] tracking-wider">MOBILE-FIRST ENVELOPE STUDIO</span>
+          </div>
+          <p class="text-[11px] text-[#756e61] truncate hidden sm:block">スマホ1台で作って、動くURLのままLINE・SNSで渡せる封筒カード設計室</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          id="btnReset"
+          type="button"
+          class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border border-[#d6d0c4] bg-white hover:bg-[#efebe2] text-xs font-medium text-[#4a463e] whitespace-nowrap cursor-pointer"
+        >
+          初期値
+        </button>
+
+        <button
+          id="btnOpenProModal"
+          type="button"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#cfc8ba] bg-white hover:bg-[#efebe2] text-xs font-semibold text-[#1c1b18] flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+        >
+          <span id="proDot" class="w-2 h-2 rounded-full bg-[#b5893a] shrink-0"></span>
+          <span id="proLabel">PRO解除</span>
+        </button>
+
+        <button
+          id="btnExportHtml"
+          type="button"
+          class="px-3 sm:px-4 py-1.5 rounded-lg bg-[#9e282c] hover:bg-[#821f22] text-[#fff6f5] text-xs font-bold shadow-xs whitespace-nowrap cursor-pointer"
+        >
+          URLで送る・保存
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- トースト通知 -->
+  <div id="toastArea" class="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-6 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-xs sm:max-w-sm"></div>
+
+  <!-- メイン2カラム -->
+  <main id="mainGrid" class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
+    <!-- 左カラム：編集パネル -->
+    <section
+      id="editorColumn"
+      class="hidden lg:flex lg:col-span-5 xl:col-span-5 bg-[#faf8f4] border-r border-[#ded8cc] flex-col"
+    >
+      <div class="hidden lg:grid grid-cols-3 gap-1.5 p-2 bg-[#efeae0] border-b border-[#ded8cc]">
+        <button type="button" data-tab="content" class="ed-tab py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1c1b18] shadow-2xs cursor-pointer">
+          1. 文面・裏表
+        </button>
+        <button type="button" data-tab="actions" class="ed-tab py-2 px-2 rounded-lg text-xs font-semibold text-[#635d52] hover:text-[#1c1b18] cursor-pointer">
+          2. 裏面ボタン
+        </button>
+        <button type="button" data-tab="style" class="ed-tab py-2 px-2 rounded-lg text-xs font-semibold text-[#635d52] hover:text-[#1c1b18] cursor-pointer">
+          3. 封蝋・装丁
+        </button>
+      </div>
+
+      <div class="lg:hidden sticky top-14 z-20 bg-[#efeae0]/95 backdrop-blur border-b border-[#ded8cc] px-4 py-2.5 flex items-center justify-between">
+        <span id="mobileEditorTitle" class="text-xs font-bold text-[#1c1b18]">1. 文面・裏表を編集</span>
+        <button id="btnMobileQuickPreview" type="button" class="px-3 py-1 rounded-full bg-[#1c1b18] text-white text-[11px] font-bold">
+          封筒で確認する →
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 overflow-y-auto lg:max-h-[calc(100vh-7.5rem)]">
+        <!-- TAB 1: 文面・裏表 -->
+        <div id="panel-content" class="tab-pane space-y-4">
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">用途プリセット</span>
+              <span class="text-[11px] text-[#7a7367]">選ぶだけで雛形を反映</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-preset="exhibition" class="preset-btn p-2.5 rounded-xl border text-left text-xs cursor-pointer">
+                <div class="font-bold">展示・案内</div>
+                <div class="text-[10px] text-[#756e61] mt-0.5">個展・告知</div>
+              </button>
+              <button type="button" data-preset="card" class="preset-btn p-2.5 rounded-xl border text-left text-xs cursor-pointer">
+                <div class="font-bold">名刺</div>
+                <div class="text-[10px] text-[#756e61] mt-0.5">自己紹介</div>
+              </button>
+              <button type="button" data-preset="vip" class="preset-btn p-2.5 rounded-xl border text-left text-xs cursor-pointer">
+                <div class="font-bold flex items-center justify-between gap-1">
+                  <span>招待状</span>
+                  <span id="vipProTag" class="text-[9px] font-mono-code px-1 rounded bg-[#ece6d9] text-[#5e5648]">PRO</span>
+                </div>
+                <div class="text-[10px] text-[#756e61] mt-0.5">特別なお招き</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">カード表面（FRONT）</span>
+              <span class="text-[10px] font-mono-code text-[#8c6b32]">開いた最初の面</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">メインタイトル / お名前</label>
+              <input id="inpFrontTitle" type="text" class="w-full px-3 py-2.5 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-sm font-mincho font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">サブタイトル / 肩書き</label>
+              <input id="inpFrontSubtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">日時・会場・補足（2行まで推奨）</label>
+              <textarea id="inpFrontMeta" rows="2" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs leading-relaxed"></textarea>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">上部バッジ（英字など）</label>
+                <input id="inpFrontBadge" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mono-code" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">右上印</label>
+                <input id="inpFrontMark" type="text" maxlength="2" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mincho font-bold text-center" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">カード裏面（BACK）</span>
+              <span class="text-[10px] font-mono-code text-[#8c6b32]">裏返した面</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">裏面見出し</label>
+              <input id="inpBackHeading" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">ご挨拶・プロフィール本文</label>
+              <textarea id="inpBackBody" rows="3" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs leading-relaxed"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">アクセス・連絡先メモ</label>
+              <input id="inpBackNote" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="text-xs font-bold text-[#1c1b18]">封筒の外側テキスト</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">上部見出し</label>
+                <input id="inpEnvLabel" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">画面下の添え書き</label>
+                <input id="inpStageNote" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 裏面ボタン -->
+        <div id="panel-actions" class="tab-pane hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="text-xs font-bold">① Web・SNS・予約リンクボタン（空欄で非表示）</div>
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">ボタンの表示名</label>
+                <input id="inpLinkLabel" type="text" placeholder="詳細・アクセスを見る" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">リンク先URL</label>
+                <input id="inpLinkUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mono-code" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="text-xs font-bold">② ワンタップ・コピーボタン（空欄で非表示）</div>
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">ボタンの表示名</label>
+                <input id="inpCopyLabel" type="text" placeholder="SNS IDをコピー" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">コピーされる文字列（ID・メール・招待コード等）</label>
+                <input id="inpCopyValue" type="text" placeholder="@studio_tsuzuri" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mono-code" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs font-bold">③ Googleカレンダー予定追加ボタン</span>
+              <input id="chkCalendar" type="checkbox" class="w-5 h-5 accent-[#1c1b18]" />
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">開催日</label>
+                <input id="inpCalDate" type="date" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mono-code" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">予定タイトル</label>
+                <input id="inpCalTitle" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1">場所・会場メモ</label>
+              <input id="inpCalLocation" type="text" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 封蝋・装丁 -->
+        <div id="panel-style" class="tab-pane hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="text-xs font-bold">封蝋（シーリングスタンプ）設定</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">封蝋の印字（1〜2字）</label>
+                <input id="inpSealText" type="text" maxlength="2" class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-sm font-mincho font-bold text-center" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">クイック記号</label>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" data-seal="綴" class="seal-quick py-2 rounded-lg border border-[#d6d0c4] bg-[#faf8f4] text-xs font-mincho font-bold cursor-pointer">綴</button>
+                  <button type="button" data-seal="✦" class="seal-quick py-2 rounded-lg border border-[#d6d0c4] bg-[#faf8f4] text-xs cursor-pointer">✦</button>
+                  <button type="button" data-seal="❖" class="seal-quick py-2 rounded-lg border border-[#d6d0c4] bg-[#faf8f4] text-xs cursor-pointer">❖</button>
+                  <button type="button" data-seal="寿" class="seal-quick py-2 rounded-lg border border-[#d6d0c4] bg-[#faf8f4] text-xs font-mincho font-bold cursor-pointer">寿</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-[#5e584d] mb-1.5">封蝋の色（4色）</label>
+              <div id="waxColorGrid" class="grid grid-cols-4 gap-2"></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">紙色・封筒装丁テーマ（全8種）</span>
+              <span class="text-[11px] text-[#756e61]">無料2種 ＋ PRO6種</span>
+            </div>
+            <div id="themeGrid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="text-xs font-bold">開封と裏返しの動き</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">開封ニュアンス</label>
+                <select id="selMotion" class="w-full px-2.5 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs">
+                  <option value="standard">標準スライド</option>
+                  <option value="gentle">ゆるやか展開</option>
+                  <option value="float">浮遊せり出し</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#5e584d] mb-1">裏返し速度 (<span id="lblFlipSec">0.72</span>秒)</label>
+                <input id="rngFlipSpeed" type="range" min="0.45" max="1.15" step="0.05" class="w-full mt-2 accent-[#1c1b18]" />
+              </div>
+            </div>
+            <label class="flex items-center justify-between pt-1 cursor-pointer">
+              <span class="text-xs text-[#3d3932]">和紙・コットン紙の微粒子テクスチャ</span>
+              <input id="chkGrain" type="checkbox" checked class="w-5 h-5 accent-[#1c1b18]" />
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">PRO 拡張機能</span>
+              <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-[#efebe2] text-[#5e5648]">PRO</span>
+            </div>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs">下部クレジット表記を非表示にする</span>
+              <input id="chkHideCredit" type="checkbox" class="w-5 h-5 accent-[#1c1b18]" />
+            </label>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#efebe2]">
+              <button id="btnSaveJson" type="button" class="py-2.5 rounded-xl border border-[#d6d0c4] bg-[#faf8f4] hover:bg-[#efebe2] text-xs font-semibold cursor-pointer">
+                JSON保存
+              </button>
+              <label class="py-2.5 rounded-xl border border-[#d6d0c4] bg-[#faf8f4] hover:bg-[#efebe2] text-xs font-semibold text-center cursor-pointer">
+                <span>JSON読込</span>
+                <input id="inpLoadJson" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+            <button id="btnResetMobile" type="button" class="lg:hidden w-full py-2 rounded-xl border border-[#e4dfd4] text-xs text-[#756e61]">
+              入力内容を初期値に戻す
+            </button>
+          </div>
+
+          <!-- プライバシー・共有URLに関する注意書き -->
+          <div class="bg-white rounded-2xl border border-[#e4dfd4] p-3.5 text-[11px] text-[#696256] leading-relaxed">
+            <strong>データの扱いと共有URLについて：</strong>入力された内容はすべてお使いのブラウザ内でのみ処理され、外部サーバーへ送信・保存されません。また、発行された共有URLはURL自体にカード情報が含まれるため、URLを知る人全員が閲覧できます。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：実機ライブプレビュー -->
+    <section
+      id="previewColumn"
+      class="flex lg:col-span-7 xl:col-span-7 studio-desk flex-col items-center justify-between px-4 py-4 sm:p-6 lg:p-8 min-h-[calc(100dvh-130px)] lg:min-h-[580px]"
+    >
+      <div id="viewerTestReturnBar" class="hidden w-full max-w-md mb-1 flex items-center justify-between bg-[#1c1b18] text-[#faf8f4] px-3.5 py-2.5 rounded-xl text-xs shadow-md">
+        <span>受け取り手の画面をテスト表示中</span>
+        <button id="btnExitViewerTest" type="button" class="px-3 py-1 rounded-lg bg-white text-[#1c1b18] font-bold text-[11px] cursor-pointer">
+          ← 編集に戻る
+        </button>
+      </div>
+
+      <div class="w-full max-w-md bg-[#faf8f4]/90 backdrop-blur border border-[#d8d1c3] rounded-2xl p-2 flex items-center justify-between gap-2 shadow-xs">
+        <div class="flex items-center gap-1.5 pl-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-700"></span>
+          <span id="lblPreviewState" class="text-[11px] font-mono-code font-semibold text-[#3a362e]">CLOSED / 封緘</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="btnToggleEnvelope"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl bg-[#1c1b18] hover:bg-[#33302a] text-white text-xs font-bold cursor-pointer"
+          >
+            封筒を開く
+          </button>
+          <button
+            id="btnFlipCard"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#efebe2] text-[#1c1b18] border border-[#cfc8ba] text-xs font-bold cursor-pointer"
+          >
+            裏返す
+          </button>
+        </div>
+      </div>
+
+      <div class="my-auto py-3 w-full flex items-center justify-center">
+        <div id="phoneFrame" class="phone-frame paper-grain">
+          <div class="phone-notch w-16 h-1.5 rounded-full bg-black/15 mx-auto mb-3"></div>
+
+          <div class="text-center mb-1">
+            <span id="pvEnvLabel" class="text-[10.5px] font-mono-code tracking-[0.2em] uppercase opacity-75">EXHIBITION INVITATION</span>
+          </div>
+
+          <div class="envelope-stage">
+            <div id="envelopeShell" class="envelope-shell">
+              <div class="envelope-back"></div>
+
+              <div class="card-riser">
+                <div id="card3d" class="card-3d" role="button" tabindex="0" aria-label="タップしてカードを裏返す">
+                  <div id="cardFrontFace" class="card-face card-face-front paper-grain">
+                    <div>
+                      <div class="h-[2px] w-full mb-2.5" style="background-color: var(--card-accent);"></div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span
+                          id="pvFrontBadge"
+                          class="text-[9.5px] font-mono-code tracking-wider px-2 py-0.5 rounded-full border"
+                          style="border-color: var(--card-border); color: var(--card-accent);"
+                        >EXHIBITION</span>
+                        <span id="pvFrontMark" class="font-mincho font-bold text-sm" style="color: var(--card-accent);">綴</span>
+                      </div>
+                      <h2 id="pvFrontTitle" class="font-mincho font-bold text-lg leading-snug mt-2.5 break-words">
+                        静かな紙と余白の設計展
+                      </h2>
+                      <p id="pvFrontSubtitle" class="text-[11px] mt-1 leading-snug" style="color: var(--card-muted);">
+                        Paper, Grid &amp; Digital Craft 2026
+                      </p>
+                    </div>
+
+                    <div class="pt-2 border-t flex items-end justify-between gap-2" style="border-color: var(--card-border);">
+                      <div id="pvFrontMeta" class="text-[10.5px] leading-relaxed whitespace-pre-line" style="color: var(--card-ink);"></div>
+                      <span class="text-[9.5px] font-mono-code shrink-0 opacity-65">TAP TO FLIP ↻</span>
+                    </div>
+                  </div>
+
+                  <div id="cardBackFace" class="card-face card-face-back paper-grain">
+                    <div class="space-y-1.5 min-h-0 overflow-hidden">
+                      <div class="flex items-center justify-between">
+                        <span id="pvBackHeading" class="font-mincho font-bold text-xs" style="color: var(--card-accent);">ご挨拶・ご案内</span>
+                        <span class="text-[9px] font-mono-code opacity-60">BACK ↻</span>
+                      </div>
+                      <p id="pvBackBody" class="text-[10.5px] leading-relaxed whitespace-pre-line break-words"></p>
+                      <p id="pvBackNote" class="text-[9.5px] truncate" style="color: var(--card-muted);"></p>
+                    </div>
+
+                    <div id="pvActionsWrap" class="space-y-1.5 pt-1.5"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="envelope-pocket">
+                <svg viewBox="0 0 320 214" class="w-full h-full block" preserveAspectRatio="none">
+                  <path d="M0,48 L160,136 L320,48 L320,214 L0,214 Z" fill="var(--env-pocket)" stroke="var(--env-border)" stroke-width="1.5" />
+                  <path d="M6,212 L160,118 L314,212 Z" fill="var(--env-back)" opacity="0.45" />
+                </svg>
+              </div>
+
+              <button
+                id="envelopeFlapBtn"
+                type="button"
+                class="envelope-flap-btn"
+                aria-label="封蝋をタップして封筒を開く"
+              >
+                <svg viewBox="0 0 320 138" class="w-full h-full block drop-shadow-xs" preserveAspectRatio="none">
+                  <path d="M2,2 L318,2 L160,122 Z" fill="var(--env-flap)" stroke="var(--env-border)" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+                <span id="pvWaxSeal" class="wax-seal-badge font-mincho">綴</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 text-center space-y-1.5">
+            <p id="pvStageNote" class="text-[11px] font-medium" style="color: var(--card-muted);">
+              封蝋をタップして開封・カードをタップで裏返せます
+            </p>
+            <p id="pvCredit" class="text-[10px] font-mincho opacity-70" style="color: var(--card-muted);">
+              <a id="pvCreditLink" href="https://tsuzuri-studio.creativela.workers.dev/" class="hover:underline">Designed with 綴 — TSUZURI</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="mobileQuickShareWrap" class="w-full max-w-sm mt-1">
+        <button
+          id="btnQuickShareBottom"
+          type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-[#9e282c] hover:bg-[#821f22] text-[#fff6f5] text-xs sm:text-sm font-bold shadow-md flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>✉️ 完成カードを「動くURL」で送る・画像保存</span>
+        </button>
+      </div>
+
+      <p id="studioFooterHint" class="hidden lg:block text-[11px] text-[#5e584d] text-center mt-2">
+        封蝋・封筒・カード本体を直接タップするか、上のボタンで動作を確認できます。
+      </p>
+    </section>
+  </main>
+
+  <!-- スマホ専用下部固定ナビゲーション -->
+  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#faf8f4]/95 backdrop-blur border-t border-[#ded8cc] mobile-bottom-nav">
+    <div class="grid grid-cols-5 gap-1 px-2 pt-1.5">
+      <button type="button" data-mob-nav="preview" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold bg-[#1c1b18] text-white">
+        <span class="text-sm leading-none mb-0.5">✉️</span>
+        <span>封筒</span>
+      </button>
+      <button type="button" data-mob-nav="content" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-[#5e584d]">
+        <span class="text-sm leading-none mb-0.5">✏️</span>
+        <span>文面</span>
+      </button>
+      <button type="button" data-mob-nav="actions" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-[#5e584d]">
+        <span class="text-sm leading-none mb-0.5">🔗</span>
+        <span>ボタン</span>
+      </button>
+      <button type="button" data-mob-nav="style" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-[#5e584d]">
+        <span class="text-sm leading-none mb-0.5">🎨</span>
+        <span>装丁</span>
+      </button>
+      <button type="button" data-mob-nav="share" class="mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-[#9e282c]">
+        <span class="text-sm leading-none mb-0.5">🚀</span>
+        <span>送る</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- PRO解除モーダル -->
+  <div id="proModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-[2px] items-center justify-center p-4">
+    <div class="bg-[#faf8f4] border border-[#d6cfc0] rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono-code tracking-wider uppercase text-[#8c6b32]">TSUZURI PRO LICENSE</span>
+          <h2 class="font-mincho font-bold text-lg text-[#1c1b18] mt-0.5">『綴 — TSUZURI』PRO版解除</h2>
+        </div>
+        <button id="btnCloseProModal" type="button" class="w-8 h-8 rounded-lg border border-[#d6d0c4] bg-white text-sm font-bold cursor-pointer">×</button>
+      </div>
+
+      <div class="bg-white border border-[#e5dfd3] rounded-xl p-3.5 text-xs text-[#4a463e] space-y-1.5 leading-relaxed">
+        <div class="font-bold text-[#1c1b18]">PRO版で解放される機能</div>
+        <ul class="list-disc list-inside space-y-1 text-[11px]">
+          <li>全8種の紙・封筒装丁テーマ（漆黒×金箔、灰桜、青磁、琥珀、深緋、越前藍）</li>
+          <li>特別招待状（レセプション）プリセットの利用</li>
+          <li>下部クレジット（Designed with 綴 — TSUZURI）の非表示</li>
+          <li>編集データのJSON保存・再読み込み</li>
+        </ul>
+        <div class="pt-1.5">
+          <a
+            href="https://note.com/masa_ai25/n/n8f8dbcd856e3"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-bold text-[#9e282c] underline underline-offset-4"
+          >
+            <span>PRO版パスコードの詳細・ご購入はこちら（note）</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+
+      <form id="proForm" class="space-y-3">
+        <div>
+          <label for="inpPasscode" class="block text-xs font-bold mb-1">PRO解除パスコード</label>
+          <input
+            id="inpPasscode"
+            type="text"
+            autocomplete="off"
+            placeholder="TSUZURI-XXXX-XXXX"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#cfc8ba] bg-white text-sm font-mono-code tracking-wider uppercase"
+          />
+          <p class="text-[11px] text-[#756e61] mt-1">※CreativeLA「全ツール共通PROパス（CLA-ALL-XXXX）」もそのまま入力できます。</p>
+          <p id="proFeedback" class="text-xs mt-1 min-h-[1rem]"></p>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="btnCancelPro" class="px-4 py-2 rounded-xl border border-[#d6d0c4] bg-white text-xs font-semibold cursor-pointer">閉じる</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1c1b18] hover:bg-[#33302a] text-white text-xs font-semibold cursor-pointer">解除する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 共有・保存モーダル -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-[2px] items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-[#faf8f4] border-t sm:border border-[#d6cfc0] rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono-code tracking-wider uppercase text-[#8c6b32]">SHARE &amp; SAVE</span>
+          <h2 class="font-mincho font-bold text-base sm:text-lg text-[#1c1b18] mt-0.5">完成カードを相手に渡す・保存</h2>
+        </div>
+        <button id="btnCloseShareModal" type="button" class="w-8 h-8 rounded-full border border-[#d6d0c4] bg-white text-sm font-bold cursor-pointer">×</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 p-1 bg-[#eae4d7] rounded-xl">
+        <button type="button" data-share-tab="url" class="share-tab-btn py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1c1b18] shadow-2xs cursor-pointer">
+          動くURLで送る
+        </button>
+        <button type="button" data-share-tab="image" class="share-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-[#5e584d] cursor-pointer">
+          写真に保存
+        </button>
+        <button type="button" data-share-tab="html" class="share-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-[#5e584d] cursor-pointer">
+          PC用HTML
+        </button>
+      </div>
+
+      <!-- ① 動くURL -->
+      <div id="sharePane-url" class="share-pane space-y-3">
+        <div class="bg-white border border-[#e4dfd4] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#1c1b18]">ファイル保存不要・このまま送れる動くURL</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">スマホ最適</span>
+          </div>
+          <p class="text-[11.5px] text-[#575248] leading-relaxed">
+            下のボタンを押してLINE・Instagram DM・X・メールに送るだけ。受け取った相手が開くと、全画面で封筒が開いて3Dカードが裏返ります。<br />
+            <span class="text-[10.5px] text-[#756e61]">※URL自体にカード情報が含まれるため、URLを知る人全員が閲覧できます。</span>
+          </p>
+
+          <div class="space-y-2">
+            <button
+              id="btnNativeShareUrl"
+              type="button"
+              class="w-full py-3 px-4 rounded-xl bg-[#9e282c] hover:bg-[#821f22] text-white text-sm font-bold shadow-xs cursor-pointer"
+            >
+              LINE・SNSでそのまま送る（共有）
+            </button>
+            <button
+              id="btnCopyShareUrl"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-[#1c1b18] hover:bg-[#33302a] text-white text-xs font-bold cursor-pointer"
+            >
+              動くカードURLをコピーする
+            </button>
+          </div>
+
+          <div class="pt-1">
+            <label class="block text-[10px] font-mono-code text-[#756e61] mb-1">発行されたカード専用URL</label>
+            <input
+              id="inpShareCardUrl"
+              type="text"
+              readonly
+              class="w-full px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-[11px] font-mono-code text-[#3a362e]"
+            />
+          </div>
+
+          <button
+            id="btnTestViewerMode"
+            type="button"
+            class="w-full py-2.5 px-3 rounded-xl border border-[#cfc8ba] bg-[#faf8f4] hover:bg-[#efebe2] text-[#1c1b18] text-xs font-semibold cursor-pointer"
+          >
+            受け取り手の画面を今すぐテスト表示する
+          </button>
+        </div>
+      </div>
+
+      <!-- ② 写真に保存 -->
+      <div id="sharePane-image" class="share-pane hidden space-y-3">
+        <div class="bg-white border border-[#e4dfd4] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-bold text-[#1c1b18]">表面・裏面まとめ画像（スマホ写真保存）</div>
+          <p class="text-[11.5px] text-[#575248] leading-relaxed">
+            iPhone・Androidの方は、下の画像を<strong>長押し →「"写真"に保存」</strong>すると、LINE・X・Googleアプリ内からでも確実にカメラロールへ保存できます。
+          </p>
+          <div class="rounded-xl overflow-hidden border border-[#ded8cc] bg-[#efeae0] p-2 flex justify-center">
+            <img id="imgCardSheetPreview" alt="カード表裏プレビュー画像" class="max-h-[300px] w-auto rounded-lg shadow-sm" />
+          </div>
+          <button
+            id="btnSaveOrSharePng"
+            type="button"
+            class="w-full py-3 px-4 rounded-xl bg-[#1c1b18] hover:bg-[#33302a] text-white text-xs font-bold cursor-pointer"
+          >
+            PNG画像を共有・保存する
+          </button>
+        </div>
+      </div>
+
+      <!-- ③ PC用HTML -->
+      <div id="sharePane-html" class="share-pane hidden space-y-3">
+        <div class="bg-white border border-[#e4dfd4] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-bold text-[#1c1b18]">単一HTMLファイル（PC保存・独自公開向け）</div>
+          <p class="text-[11.5px] text-[#575248] leading-relaxed">
+            ご自身のサーバーやCloudflare Pages等に置いて独自ドメインで公開したい方向けの `.html` 書き出しです。スマホでそのまま渡したい場合は「動くURLで送る」がおすすめです。
+          </p>
+          <div>
+            <label class="block text-[11px] font-medium text-[#5e584d] mb-1">書き出しファイル名</label>
+            <div class="flex items-center gap-1.5">
+              <input id="inpFileName" type="text" class="flex-1 px-3 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-xs font-mono-code" />
+              <span class="text-xs font-mono-code text-[#756e61]">.html</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              id="btnDownloadStandaloneHtml"
+              type="button"
+              class="py-2.5 px-3 rounded-xl bg-[#1c1b18] hover:bg-[#33302a] text-white text-xs font-bold cursor-pointer"
+            >
+              .html ファイルを保存
+            </button>
+            <button
+              id="btnCopyStandaloneHtml"
+              type="button"
+              class="py-2.5 px-3 rounded-xl border border-[#cfc8ba] bg-[#faf8f4] hover:bg-[#efebe2] text-[#1c1b18] text-xs font-bold cursor-pointer"
+            >
+              HTMLコードをコピー
+            </button>
+          </div>
+          <textarea
+            id="txtStandaloneHtmlCode"
+            rows="4"
+            readonly
+            class="w-full px-2.5 py-2 rounded-xl border border-[#d6d0c4] bg-[#fcfbf8] text-[10px] font-mono-code text-[#4a463e]"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 個別PROコード（ランダム英数字） ＋ 全ツール共通PROパス対応
+      const VALID_PASSCODES = ['TSUZURI-Q6L9-W3Y5', 'CLA-ALL-2026'];
+      const STORAGE_KEY = 'tsuzuri_studio_v3';
+      const PRO_KEY = 'tsuzuri_pro_unlocked_v1';
+      const FALLBACK_PUBLIC_URL = 'https://tsuzuri-studio.creativela.workers.dev/';
+
+      const WAX_COLORS = [
+        { id: 'crimson', name: '朱蝋', bg: '#9e282c', ring: '#e07a7e', ink: '#fff6f5' },
+        { id: 'gold', name: '金蝋', bg: '#8f6b29', ring: '#d8b774', ink: '#fffdf7' },
+        { id: 'sumi', name: '墨蝋', bg: '#262628', ring: '#6e6e75', ink: '#f5f2eb' },
+        { id: 'silver', name: '銀蝋', bg: '#5d6470', ring: '#aeb7c7', ink: '#ffffff' },
+      ];
+
+      const THEMES = [
+        {
+          id: 'kinari',
+          name: '生成り×墨金',
+          free: true,
+          stageBg: '#ebe5d8',
+          envBack: '#dad0bc',
+          envPocket: '#e8dfd0',
+          envFlap: '#efe7d8',
+          envBorder: '#c4b69c',
+          cardBg: '#fcfaf5',
+          cardInk: '#1e1c18',
+          cardMuted: '#696256',
+          cardAccent: '#8c6b32',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#dcd2c0',
+        },
+        {
+          id: 'shirogane',
+          name: '白銀×群青',
+          free: true,
+          stageBg: '#e7ebf2',
+          envBack: '#ced7e6',
+          envPocket: '#dce3ef',
+          envFlap: '#e6ecf5',
+          envBorder: '#b2bfd4',
+          cardBg: '#ffffff',
+          cardInk: '#161e2e',
+          cardMuted: '#57637a',
+          cardAccent: '#234075',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#cfd8e8',
+        },
+        {
+          id: 'shikkoku',
+          name: '漆黒×金箔',
+          free: false,
+          stageBg: '#161618',
+          envBack: '#222328',
+          envPocket: '#292b31',
+          envFlap: '#30323a',
+          envBorder: '#47453e',
+          cardBg: '#1b1c20',
+          cardInk: '#f4efe4',
+          cardMuted: '#a8a193',
+          cardAccent: '#c8a662',
+          cardAccentInk: '#161618',
+          cardBorder: '#4a4333',
+        },
+        {
+          id: 'haizakura',
+          name: '灰桜×紫墨',
+          free: false,
+          stageBg: '#efe6e9',
+          envBack: '#decad0',
+          envPocket: '#ead8de',
+          envFlap: '#f1e3e7',
+          envBorder: '#c9b1b9',
+          cardBg: '#fcf8f9',
+          cardInk: '#2b1e24',
+          cardMuted: '#755c66',
+          cardAccent: '#7d465b',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#e2cdd4',
+        },
+        {
+          id: 'seiji',
+          name: '青磁×深緑',
+          free: false,
+          stageBg: '#e4eeec',
+          envBack: '#c8dcd8',
+          envPocket: '#d7e7e4',
+          envFlap: '#e2efed',
+          envBorder: '#abc4bf',
+          cardBg: '#f8fcfb',
+          cardInk: '#162926',
+          cardMuted: '#526e69',
+          cardAccent: '#29635a',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#c6dcd8',
+        },
+        {
+          id: 'kohaku',
+          name: '琥珀×古金',
+          free: false,
+          stageBg: '#efe5d6',
+          envBack: '#dfd0b8',
+          envPocket: '#eadcc7',
+          envFlap: '#f1e5d3',
+          envBorder: '#c7b293',
+          cardBg: '#fcf7ef',
+          cardInk: '#2a1d10',
+          cardMuted: '#735a40',
+          cardAccent: '#96581d',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#decab0',
+        },
+        {
+          id: 'kokihi',
+          name: '深緋×胡粉',
+          free: false,
+          stageBg: '#f0e5e4',
+          envBack: '#e0c9c7',
+          envPocket: '#ecd8d6',
+          envFlap: '#f3e3e2',
+          envBorder: '#cbaea9',
+          cardBg: '#fdf8f7',
+          cardInk: '#291415',
+          cardMuted: '#784e50',
+          cardAccent: '#9c292b',
+          cardAccentInk: '#ffffff',
+          cardBorder: '#e3c7c5',
+        },
+        {
+          id: 'echizen',
+          name: '越前藍×銀鼠',
+          free: false,
+          stageBg: '#1a2333',
+          envBack: '#243046',
+          envPocket: '#2c3a54',
+          envFlap: '#334361',
+          envBorder: '#495b7d',
+          cardBg: '#202b3d',
+          cardInk: '#eef2f8',
+          cardMuted: '#9fb0cc',
+          cardAccent: '#d4b87b',
+          cardAccentInk: '#1a2333',
+          cardBorder: '#415373',
+        },
+      ];
+
+      const PRESETS = {
+        exhibition: {
+          envLabel: 'EXHIBITION INVITATION',
+          stageNote: '封蝋をタップして開封・カードをタップで裏返せます',
+          frontBadge: 'EXHIBITION',
+          frontMark: '綴',
+          frontTitle: '静かな紙と余白の設計展',
+          frontSubtitle: 'Paper, Grid & Digital Craft 2026',
+          frontMeta: '2026.12.18 (FRI) – 12.23 (WED)\n11:00–19:00 ｜ 南青山 静謐画廊 2F',
+          backHeading: 'ご挨拶・ご案内',
+          backBody: '日々の暮らしや制作に寄り添う紙面設計とWeb道具を展示いたします。お近くにお越しの際はぜひお立ち寄りください。',
+          backNote: '表参道駅 A4出口より徒歩4分・入場無料',
+          linkLabel: '会場アクセス・詳細を見る',
+          linkUrl: 'https://example.com',
+          copyLabel: 'SNS IDをコピー',
+          copyValue: '@tsuzuri_studio',
+          showCalendar: true,
+          calDate: '2026-12-18',
+          calTitle: '静かな紙と余白の設計展',
+          calLocation: '南青山 静謐画廊 2F',
+          sealText: '綴',
+          waxColor: 'crimson',
+          fileName: 'tsuzuri-invitation',
+        },
+        card: {
+          envLabel: 'DIGITAL BUSINESS CARD',
+          stageNote: 'カードをタップすると裏面の連絡先・リンクが開きます',
+          frontBadge: 'PROFILE CARD',
+          frontMark: '栞',
+          frontTitle: '白石 栞 ／ Shiori Shiraishi',
+          frontSubtitle: 'Editorial Designer & Web Craftsman',
+          frontMeta: 'グラフィック組版・Webツール設計\nTokyo, Japan',
+          backHeading: '制作実績・ご連絡先',
+          backBody: '料金表・案内状・ブランドページの設計を承っております。ご相談はSNSのDMまたはメールよりお気軽にお声がけください。',
+          backNote: '現在、来月着手分のご相談を受付中です',
+          linkLabel: 'ポートフォリオを見る',
+          linkUrl: 'https://example.com',
+          copyLabel: 'メールアドレスをコピー',
+          copyValue: 'hello@example.com',
+          showCalendar: false,
+          calDate: '2026-12-20',
+          calTitle: 'お打ち合わせ',
+          calLocation: 'オンライン',
+          sealText: '栞',
+          waxColor: 'gold',
+          fileName: 'shiori-profile-card',
+        },
+        vip: {
+          envLabel: 'PRIVATE RECEPTION',
+          stageNote: '特別内覧会のご案内（封蝋をタップしてご開封ください）',
+          frontBadge: 'SPECIAL INVITE',
+          frontMark: '寿',
+          frontTitle: '特別内覧会・レセプションのご案内',
+          frontSubtitle: 'Private Viewing & Tea Gathering',
+          frontMeta: '2026.12.24 (THU) 17:30–20:00\n京都・室町 別邸「蒼庵」',
+          backHeading: 'お招きのご挨拶',
+          backBody: '日頃より格別のご厚情を賜り厚く御礼申し上げます。一般公開に先立ち、ささやかな内覧の席をご用意いたしました。',
+          backNote: '当日は本カードを会場受付にてご提示ください',
+          linkLabel: 'ご出欠フォームへ進む',
+          linkUrl: 'https://example.com',
+          copyLabel: '招待コードをコピー',
+          copyValue: 'INVITE-2026-VIP',
+          showCalendar: true,
+          calDate: '2026-12-24',
+          calTitle: '特別内覧会・レセプション',
+          calLocation: '京都・室町 別邸「蒼庵」',
+          sealText: '寿',
+          waxColor: 'gold',
+          fileName: 'private-reception-invite',
+        },
+      };
+
+      let isPro = false;
+      try {
+        isPro = localStorage.getItem(PRO_KEY) === 'true';
+      } catch (e) {}
+
+      let state = createPresetState('exhibition');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tsuzuri_studio_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = Object.assign(createPresetState(parsed.preset || 'exhibition'), parsed);
+          }
+        }
+      } catch (e) {}
+
+      if (!isPro) {
+        const th = THEMES.find((t) => t.id === state.themeId);
+        if (!th || !th.free) state.themeId = 'kinari';
+        if (state.preset === 'vip') state.preset = 'exhibition';
+        state.hideCredit = false;
+      }
+
+      let isEnvelopeOpen = false;
+      let isCardFlipped = false;
+      let activeTab = 'content';
+      let mobileScreen = 'preview';
+      let isViewerMode = false;
+      let studioBackupState = null;
+
+      function getPublicBaseUrl() {
+        const href = window.location.href || '';
+        if (/^https?:\/\//i.test(href)) {
+          return href.split('#')[0];
+        }
+        return FALLBACK_PUBLIC_URL;
+      }
+
+      function bytesToBase64Url(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function base64UrlToBytes(str) {
+        let b64 = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function packCardPayload(st) {
+        return JSON.stringify([
+          1,
+          st.themeId || 'kinari',
+          st.motion || 'standard',
+          Number(st.flipSpeed || 0.72),
+          st.grain ? 1 : 0,
+          st.hideCredit && isPro ? 1 : 0,
+          st.waxColor || 'crimson',
+          st.sealText || '綴',
+          st.envLabel || '',
+          st.stageNote || '',
+          st.frontBadge || '',
+          st.frontMark || '',
+          st.frontTitle || '',
+          st.frontSubtitle || '',
+          st.frontMeta || '',
+          st.backHeading || '',
+          st.backBody || '',
+          st.backNote || '',
+          st.linkLabel || '',
+          st.linkUrl || '',
+          st.copyLabel || '',
+          st.copyValue || '',
+          st.showCalendar ? 1 : 0,
+          st.calDate || '',
+          st.calTitle || '',
+          st.calLocation || '',
+        ]);
+      }
+
+      function unpackCardPayload(jsonStr) {
+        const a = JSON.parse(jsonStr);
+        if (!Array.isArray(a) || a[0] !== 1) return null;
+        return {
+          preset: 'exhibition',
+          themeId: a[1] || 'kinari',
+          motion: a[2] || 'standard',
+          flipSpeed: Number(a[3]) || 0.72,
+          grain: Boolean(a[4]),
+          hideCredit: Boolean(a[5]),
+          viewerProCreditHidden: Boolean(a[5]),
+          waxColor: a[6] || 'crimson',
+          sealText: a[7] || '綴',
+          envLabel: a[8] || '',
+          stageNote: a[9] || '',
+          frontBadge: a[10] || '',
+          frontMark: a[11] || '',
+          frontTitle: a[12] || '',
+          frontSubtitle: a[13] || '',
+          frontMeta: a[14] || '',
+          backHeading: a[15] || '',
+          backBody: a[16] || '',
+          backNote: a[17] || '',
+          linkLabel: a[18] || '',
+          linkUrl: a[19] || '',
+          copyLabel: a[20] || '',
+          copyValue: a[21] || '',
+          showCalendar: Boolean(a[22]),
+          calDate: a[23] || '',
+          calTitle: a[24] || '',
+          calLocation: a[25] || '',
+          fileName: 'tsuzuri-card',
+        };
+      }
+
+      async function buildShareableCardUrl() {
+        const baseUrl = getPublicBaseUrl();
+        const rawBytes = new TextEncoder().encode(packCardPayload(state));
+        const plainCode = 'j.' + bytesToBase64Url(rawBytes);
+
+        if (typeof CompressionStream === 'function') {
+          try {
+            const cs = new CompressionStream('deflate-raw');
+            const [, buf] = await Promise.all([
+              (async () => {
+                const w = cs.writable.getWriter();
+                await w.write(rawBytes);
+                await w.close();
+              })(),
+              new Response(cs.readable).arrayBuffer(),
+            ]);
+            const compCode = 'z.' + bytesToBase64Url(new Uint8Array(buf));
+            if (compCode.length < plainCode.length) {
+              return `${baseUrl}#c=${compCode}`;
+            }
+          } catch (e) {}
+        }
+        return `${baseUrl}#c=${plainCode}`;
+      }
+
+      async function decodeCardFromHash(hashStr) {
+        if (!hashStr || !hashStr.startsWith('#c=')) return null;
+        const code = decodeURIComponent(hashStr.slice(3));
+        if (code.startsWith('z.') && typeof DecompressionStream === 'function') {
+          const bytes = base64UrlToBytes(code.slice(2));
+          const ds = new DecompressionStream('deflate-raw');
+          const [, buf] = await Promise.all([
+            (async () => {
+              const w = ds.writable.getWriter();
+              await w.write(bytes);
+              await w.close();
+            })(),
+            new Response(ds.readable).arrayBuffer(),
+          ]);
+          return unpackCardPayload(new TextDecoder().decode(buf));
+        }
+        if (code.startsWith('j.')) {
+          const bytes = base64UrlToBytes(code.slice(2));
+          return unpackCardPayload(new TextDecoder().decode(bytes));
+        }
+        return null;
+      }
+
+      function renderCardSheetDataUrl() {
+        const th = getActiveTheme();
+        const wax = getActiveWax();
+        const c = document.createElement('canvas');
+        const W = 1080;
+        const H = 1350;
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
+
+        const rRect = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+
+        const wrapText = (txt, maxW, maxLines) => {
+          const lines = [];
+          String(txt || '').split(/\r?\n/).forEach((para) => {
+            let cur = '';
+            for (const ch of para) {
+              if (ctx.measureText(cur + ch).width > maxW && cur) {
+                lines.push(cur);
+                cur = ch;
+              } else {
+                cur += ch;
+              }
+            }
+            lines.push(cur);
+          });
+          return lines.slice(0, maxLines);
+        };
+
+        ctx.fillStyle = th.stageBg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = th.envBorder;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+
+        ctx.fillStyle = th.cardMuted;
+        ctx.font = '600 22px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.envLabel || 'INVITATION & CARD', W / 2, 96);
+
+        const drawCardBox = (yTop, labelTag, isBack) => {
+          const cx = 96;
+          const cw = W - 192;
+          const ch = 500;
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.16)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 12;
+          rRect(cx, yTop, cw, ch, 24);
+          ctx.fillStyle = th.cardBg;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = th.cardBorder;
+          ctx.lineWidth = 3;
+          rRect(cx, yTop, cw, ch, 24);
+          ctx.stroke();
+
+          ctx.fillStyle = th.cardAccent;
+          ctx.fillRect(cx + 48, yTop + 38, cw - 96, 5);
+
+          ctx.textAlign = 'left';
+          if (!isBack) {
+            ctx.fillStyle = th.cardAccent;
+            ctx.font = '600 22px "JetBrains Mono", monospace';
+            ctx.fillText(state.frontBadge || labelTag, cx + 48, yTop + 84);
+
+            ctx.textAlign = 'right';
+            ctx.font = '700 34px "Shippori Mincho", serif';
+            ctx.fillText(state.frontMark || '', cx + cw - 48, yTop + 88);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = th.cardInk;
+            ctx.font = '700 44px "Shippori Mincho", serif';
+            wrapText(state.frontTitle || '', cw - 96, 2).forEach((ln, idx) => {
+              ctx.fillText(ln, cx + 48, yTop + 156 + idx * 56);
+            });
+
+            ctx.fillStyle = th.cardMuted;
+            ctx.font = '500 25px "Noto Sans JP", sans-serif';
+            ctx.fillText(state.frontSubtitle || '', cx + 48, yTop + 282);
+
+            ctx.strokeStyle = th.cardBorder;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + 48, yTop + 340);
+            ctx.lineTo(cx + cw - 48, yTop + 340);
+            ctx.stroke();
+
+            ctx.fillStyle = th.cardInk;
+            ctx.font = '400 24px "Noto Sans JP", sans-serif';
+            wrapText(state.frontMeta || '', cw - 96, 3).forEach((ln, idx) => {
+              ctx.fillText(ln, cx + 48, yTop + 384 + idx * 36);
+            });
+          } else {
+            ctx.fillStyle = th.cardAccent;
+            ctx.font = '700 28px "Shippori Mincho", serif';
+            ctx.fillText(state.backHeading || 'ご案内', cx + 48, yTop + 88);
+
+            ctx.fillStyle = th.cardInk;
+            ctx.font = '400 25px "Noto Sans JP", sans-serif';
+            wrapText(state.backBody || '', cw - 96, 4).forEach((ln, idx) => {
+              ctx.fillText(ln, cx + 48, yTop + 144 + idx * 40);
+            });
+
+            ctx.fillStyle = th.cardMuted;
+            ctx.font = '400 22px "Noto Sans JP", sans-serif';
+            ctx.fillText(state.backNote || '', cx + 48, yTop + 332);
+
+            if (state.linkUrl || state.copyValue) {
+              ctx.fillStyle = th.cardAccent;
+              rRect(cx + 48, yTop + 382, cw - 220, 68, 14);
+              ctx.fill();
+              ctx.fillStyle = th.cardAccentInk;
+              ctx.font = '700 24px "Noto Sans JP", sans-serif';
+              const ctaStr = state.linkLabel
+                ? `${state.linkLabel}`
+                : `${state.copyLabel || '連絡先'}: ${state.copyValue}`;
+              ctx.fillText(ctaStr.slice(0, 26), cx + 72, yTop + 425);
+            }
+
+            const sx = cx + cw - 92;
+            const sy = yTop + 416;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 46, 0, Math.PI * 2);
+            ctx.fillStyle = wax.bg;
+            ctx.fill();
+            ctx.strokeStyle = wax.ring;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = wax.ink;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '700 34px "Shippori Mincho", serif';
+            ctx.fillText(state.sealText || '綴', sx, sy + 2);
+            ctx.textBaseline = 'alphabetic';
+          }
+        };
+
+        drawCardBox(140, 'FRONT', false);
+        drawCardBox(690, 'BACK', true);
+
+        if (!(state.hideCredit && isPro)) {
+          ctx.fillStyle = th.cardMuted;
+          ctx.textAlign = 'center';
+          ctx.font = '500 21px "Shippori Mincho", serif';
+          ctx.fillText('Designed with 綴 — TSUZURI', W / 2, H - 72);
+        }
+
+        return c.toDataURL('image/png');
+      }
+
+      function createPresetState(key) {
+        const p = PRESETS[key] || PRESETS.exhibition;
+        return {
+          preset: key,
+          themeId: key === 'vip' ? 'shikkoku' : 'kinari',
+          motion: 'standard',
+          flipSpeed: 0.72,
+          grain: true,
+          hideCredit: false,
+          ...p,
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const area = document.getElementById('toastArea');
+        if (!area) return;
+        area.innerHTML = '';
+        const el = document.createElement('div');
+        el.className = 'bg-[#1c1b18] text-[#faf8f4] px-4 py-2.5 rounded-2xl text-xs font-medium shadow-xl text-center lg:text-left';
+        el.textContent = msg;
+        area.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function buildGoogleCalendarUrl(dateStr, title, location, details) {
+        const clean = (dateStr || '2026-12-18').replace(/-/g, '');
+        const nextDay = String(Number(clean) + 1);
+        const params = new URLSearchParams({
+          action: 'TEMPLATE',
+          text: title || '予定',
+          dates: `${clean}/${nextDay}`,
+          location: location || '',
+          details: details || '',
+        });
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+      }
+
+      function getActiveTheme() {
+        return THEMES.find((t) => t.id === state.themeId) || THEMES[0];
+      }
+
+      function getActiveWax() {
+        return WAX_COLORS.find((w) => w.id === state.waxColor) || WAX_COLORS[0];
+      }
+
+      function switchEditorTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.ed-tab').forEach((b) => {
+          const on = b.dataset.tab === activeTab;
+          b.className = on
+            ? 'ed-tab py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1c1b18] shadow-2xs cursor-pointer'
+            : 'ed-tab py-2 px-2 rounded-lg text-xs font-semibold text-[#635d52] hover:text-[#1c1b18] cursor-pointer';
+        });
+        document.querySelectorAll('.tab-pane').forEach((pane) => {
+          pane.classList.toggle('hidden', pane.id !== `panel-${activeTab}`);
+        });
+        const mobTitles = {
+          content: '1. 文面・裏表を編集',
+          actions: '2. 裏面のリンク・ボタン設定',
+          style: '3. 封蝋・紙の装丁テーマ',
+        };
+        const titleEl = document.getElementById('mobileEditorTitle');
+        if (titleEl) titleEl.textContent = mobTitles[activeTab] || '';
+      }
+
+      function setMobileScreen(screen) {
+        mobileScreen = screen;
+        const edCol = document.getElementById('editorColumn');
+        const pvCol = document.getElementById('previewColumn');
+
+        if (screen === 'preview') {
+          edCol.classList.add('hidden');
+          edCol.classList.remove('flex');
+          pvCol.classList.remove('hidden');
+          pvCol.classList.add('flex');
+        } else {
+          switchEditorTab(screen);
+          pvCol.classList.add('hidden');
+          pvCol.classList.remove('flex');
+          edCol.classList.remove('hidden');
+          edCol.classList.add('flex');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('.mob-nav-btn').forEach((btn) => {
+          const nav = btn.dataset.mobNav;
+          if (nav === 'share') return;
+          const active = nav === mobileScreen;
+          btn.className = active
+            ? 'mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold bg-[#1c1b18] text-white'
+            : 'mob-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-[#5e584d]';
+        });
+      }
+
+      function renderLivePreview() {
+        const th = getActiveTheme();
+        const wax = getActiveWax();
+        const rootStyle = document.documentElement.style;
+
+        rootStyle.setProperty('--stage-bg', th.stageBg);
+        rootStyle.setProperty('--env-back', th.envBack);
+        rootStyle.setProperty('--env-pocket', th.envPocket);
+        rootStyle.setProperty('--env-flap', th.envFlap);
+        rootStyle.setProperty('--env-border', th.envBorder);
+        rootStyle.setProperty('--card-bg', th.cardBg);
+        rootStyle.setProperty('--card-ink', th.cardInk);
+        rootStyle.setProperty('--card-muted', th.cardMuted);
+        rootStyle.setProperty('--card-accent', th.cardAccent);
+        rootStyle.setProperty('--card-accent-ink', th.cardAccentInk);
+        rootStyle.setProperty('--card-border', th.cardBorder);
+        rootStyle.setProperty('--seal-bg', wax.bg);
+        rootStyle.setProperty('--seal-ring', wax.ring);
+        rootStyle.setProperty('--seal-ink', wax.ink);
+        rootStyle.setProperty('--flip-duration', `${state.flipSpeed || 0.72}s`);
+
+        const phoneFrame = document.getElementById('phoneFrame');
+        const frontFace = document.getElementById('cardFrontFace');
+        const backFace = document.getElementById('cardBackFace');
+        [phoneFrame, frontFace, backFace].forEach((el) => {
+          if (el) el.classList.toggle('paper-grain', Boolean(state.grain));
+        });
+
+        const shell = document.getElementById('envelopeShell');
+        shell.classList.remove('motion-standard', 'motion-gentle', 'motion-float');
+        shell.classList.add(`motion-${state.motion || 'standard'}`);
+        shell.classList.toggle('is-open', isEnvelopeOpen);
+
+        const card3d = document.getElementById('card3d');
+        card3d.classList.toggle('is-flipped', isEnvelopeOpen && isCardFlipped);
+
+        document.getElementById('pvEnvLabel').textContent = state.envLabel || '';
+        document.getElementById('pvEnvLabel').style.color = th.cardMuted;
+        document.getElementById('pvStageNote').textContent = state.stageNote || '';
+        document.getElementById('pvWaxSeal').textContent = state.sealText || '綴';
+
+        document.getElementById('pvFrontBadge').textContent = state.frontBadge || 'CARD';
+        document.getElementById('pvFrontMark').textContent = state.frontMark || '';
+        document.getElementById('pvFrontTitle').textContent = state.frontTitle || '';
+        document.getElementById('pvFrontSubtitle').textContent = state.frontSubtitle || '';
+        document.getElementById('pvFrontMeta').textContent = state.frontMeta || '';
+
+        document.getElementById('pvBackHeading').textContent = state.backHeading || '';
+        document.getElementById('pvBackBody').textContent = state.backBody || '';
+        document.getElementById('pvBackNote').textContent = state.backNote || '';
+
+        const actWrap = document.getElementById('pvActionsWrap');
+        actWrap.innerHTML = '';
+
+        if (state.linkLabel && state.linkUrl) {
+          const a = document.createElement('a');
+          a.href = state.linkUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'block w-full py-2 px-3 rounded-lg text-center text-[11px] font-bold transition';
+          a.style.backgroundColor = th.cardAccent;
+          a.style.color = th.cardAccentInk;
+          a.textContent = `${state.linkLabel} ↗`;
+          actWrap.appendChild(a);
+        }
+
+        const subRow = document.createElement('div');
+        subRow.className = 'flex gap-1.5';
+
+        if (state.copyLabel && state.copyValue) {
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border cursor-pointer truncate';
+          copyBtn.style.borderColor = th.cardBorder;
+          copyBtn.style.color = th.cardInk;
+          copyBtn.textContent = state.copyLabel;
+          copyBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            copyToClipboard(state.copyValue);
+            showToast(`「${state.copyValue}」をコピーしました`);
+          });
+          subRow.appendChild(copyBtn);
+        }
+
+        if (state.showCalendar) {
+          const calLink = document.createElement('a');
+          calLink.href = buildGoogleCalendarUrl(state.calDate, state.calTitle, state.calLocation, state.backBody);
+          calLink.target = '_blank';
+          calLink.rel = 'noopener noreferrer';
+          calLink.className = 'flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border text-center truncate';
+          calLink.style.borderColor = th.cardBorder;
+          calLink.style.color = th.cardInk;
+          calLink.textContent = '予定に追加';
+          calLink.addEventListener('click', (ev) => ev.stopPropagation());
+          subRow.appendChild(calLink);
+        }
+
+        if (subRow.children.length > 0) {
+          actWrap.appendChild(subRow);
+        }
+
+        const creditEl = document.getElementById('pvCredit');
+        const creditLink = document.getElementById('pvCreditLink');
+        const hideNow = Boolean((state.hideCredit && isPro) || state.viewerProCreditHidden);
+        creditEl.style.display = hideNow ? 'none' : 'block';
+        if (creditLink) {
+          creditLink.href = getPublicBaseUrl();
+          creditLink.textContent = isViewerMode
+            ? 'Designed with 綴 — TSUZURI（無料でカードを作る ↗）'
+            : 'Designed with 綴 — TSUZURI';
+        }
+
+        document.getElementById('btnToggleEnvelope').textContent = isEnvelopeOpen ? '封筒を閉じる' : '封筒を開く';
+        document.getElementById('lblPreviewState').textContent = !isEnvelopeOpen
+          ? 'CLOSED / 封緘'
+          : isCardFlipped
+          ? 'BACK / 裏面'
+          : 'FRONT / 表面';
+      }
+
+      function renderControls() {
+        const proDot = document.getElementById('proDot');
+        const proLabel = document.getElementById('proLabel');
+        const vipTag = document.getElementById('vipProTag');
+        if (isPro) {
+          proDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+          proLabel.textContent = 'PRO済';
+          if (vipTag) vipTag.textContent = '済';
+        } else {
+          proDot.className = 'w-2 h-2 rounded-full bg-[#b5893a] shrink-0';
+          proLabel.textContent = 'PRO解除';
+          if (vipTag) vipTag.textContent = 'PRO';
+        }
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const active = btn.dataset.preset === state.preset;
+          btn.className = active
+            ? 'preset-btn p-2.5 rounded-xl border border-[#1c1b18] bg-[#f4efe5] ring-1 ring-[#1c1b18] text-left text-xs cursor-pointer'
+            : 'preset-btn p-2.5 rounded-xl border border-[#e4dfd4] bg-[#fcfbf8] hover:bg-[#f2ede3] text-left text-xs cursor-pointer';
+        });
+
+        const pairs = [
+          ['inpEnvLabel', state.envLabel],
+          ['inpStageNote', state.stageNote],
+          ['inpFrontBadge', state.frontBadge],
+          ['inpFrontMark', state.frontMark],
+          ['inpFrontTitle', state.frontTitle],
+          ['inpFrontSubtitle', state.frontSubtitle],
+          ['inpFrontMeta', state.frontMeta],
+          ['inpBackHeading', state.backHeading],
+          ['inpBackBody', state.backBody],
+          ['inpBackNote', state.backNote],
+          ['inpLinkLabel', state.linkLabel],
+          ['inpLinkUrl', state.linkUrl],
+          ['inpCopyLabel', state.copyLabel],
+          ['inpCopyValue', state.copyValue],
+          ['inpCalDate', state.calDate],
+          ['inpCalTitle', state.calTitle],
+          ['inpCalLocation', state.calLocation],
+          ['inpFileName', state.fileName],
+          ['inpSealText', state.sealText],
+        ];
+        pairs.forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val || '';
+        });
+
+        document.getElementById('chkCalendar').checked = Boolean(state.showCalendar);
+        document.getElementById('selMotion').value = state.motion || 'standard';
+        document.getElementById('rngFlipSpeed').value = state.flipSpeed || 0.72;
+        document.getElementById('lblFlipSec').textContent = Number(state.flipSpeed || 0.72).toFixed(2);
+        document.getElementById('chkGrain').checked = Boolean(state.grain);
+        document.getElementById('chkHideCredit').checked = Boolean(state.hideCredit && isPro);
+
+        const waxGrid = document.getElementById('waxColorGrid');
+        waxGrid.innerHTML = WAX_COLORS.map((w) => {
+          const active = w.id === state.waxColor;
+          return `
+            <button type="button" data-wax="${w.id}" class="p-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+              active ? 'border-[#1c1b18] bg-[#f4efe5] ring-1 ring-[#1c1b18]' : 'border-[#e4dfd4] bg-[#fcfbf8]'
+            }">
+              <span class="w-3.5 h-3.5 rounded-full border" style="background:${w.bg}; border-color:${w.ring};"></span>
+              <span>${w.name}</span>
+            </button>
+          `;
+        }).join('');
+
+        const themeGrid = document.getElementById('themeGrid');
+        themeGrid.innerHTML = THEMES.map((t) => {
+          const active = t.id === state.themeId;
+          const locked = !t.free && !isPro;
+          return `
+            <button type="button" data-theme="${t.id}" class="p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer ${
+              active ? 'border-[#1c1b18] bg-[#f4efe5] ring-1 ring-[#1c1b18]' : 'border-[#e4dfd4] bg-[#fcfbf8] hover:bg-[#f2ede3]'
+            }">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-md border shrink-0 flex items-center justify-center font-mincho text-[10px] font-bold" style="background:${t.cardBg}; color:${t.cardAccent}; border-color:${t.cardBorder};">綴</span>
+                <span class="text-xs font-semibold truncate">${t.name}</span>
+              </div>
+              ${locked ? '<span class="text-[9px] font-mono-code px-1.5 py-0.5 rounded bg-[#ebe5d8] text-[#5e5648] shrink-0">PRO</span>' : ''}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function openProModal(msg) {
+        const modal = document.getElementById('proModal');
+        document.getElementById('proFeedback').textContent = msg || '';
+        document.getElementById('inpPasscode').value = '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeProModal() {
+        const modal = document.getElementById('proModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function generateStandaloneHtml() {
+        const th = getActiveTheme();
+        const wax = getActiveWax();
+        const showCredit = !(state.hideCredit && isPro);
+        const calUrl = buildGoogleCalendarUrl(state.calDate, state.calTitle, state.calLocation, state.backBody);
+        const esc = (s) =>
+          String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(state.frontTitle || 'ご案内')}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px 16px;
+    background-color: ${th.stageBg}; color: ${th.cardInk};
+    font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .serif { font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif; }
+  .bar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .ctrl-btn {
+    padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    border: 1px solid ${th.envBorder}; background: ${th.cardBg}; color: ${th.cardInk}; cursor: pointer;
+  }
+  .stage {
+    position: relative; width: 100%; max-width: 340px; height: 376px;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+  }
+  .env { position: relative; width: 100%; height: 220px; user-select: none; touch-action: manipulation; }
+  .env-back {
+    position: absolute; inset: 0; border-radius: 13px;
+    background: ${th.envBack}; border: 1.5px solid ${th.envBorder};
+    box-shadow: 0 16px 36px rgba(0,0,0,0.18); z-index: 1;
+  }
+  .riser {
+    position: absolute; left: 10px; right: 10px; bottom: 12px; height: 236px;
+    transform: translateY(20px) scale(0.88); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform 0.75s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease, visibility 0s linear 0.35s;
+    z-index: 5; perspective: 1400px; -webkit-perspective: 1400px;
+  }
+  .env.is-open .riser {
+    transform: translateY(-124px) scale(1); opacity: 1; visibility: visible; pointer-events: auto; z-index: 30;
+    transition: transform 0.75s cubic-bezier(0.22,1,0.36,1), opacity 0.42s ease, visibility 0s linear 0s;
+  }
+  .card3d { position: relative; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+  .face {
+    position: absolute; inset: 0; border-radius: 12px;
+    background: ${th.cardBg}; color: ${th.cardInk}; border: 1.5px solid ${th.cardBorder};
+    box-shadow: 0 12px 28px rgba(0,0,0,0.16); padding: 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    transition: transform ${state.flipSpeed || 0.72}s cubic-bezier(0.22,1,0.36,1);
+  }
+  .front { transform: rotateY(0deg); -webkit-transform: rotateY(0deg); z-index: 2; }
+  .back { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); z-index: 1; pointer-events: none; }
+  .card3d.is-flipped .front { transform: rotateY(-180deg); -webkit-transform: rotateY(-180deg); pointer-events: none; z-index: 1; }
+  .card3d.is-flipped .back { transform: rotateY(0deg); -webkit-transform: rotateY(0deg); pointer-events: auto; z-index: 3; }
+  .pocket { position: absolute; inset: 0; z-index: 15; pointer-events: none; border-radius: 13px; overflow: hidden; }
+  .env.is-open .pocket { z-index: 12; }
+  .flap {
+    position: absolute; left: 0; right: 0; top: 0; height: 140px;
+    transform-origin: top center; -webkit-transform-origin: top center;
+    transition: transform 0.68s cubic-bezier(0.22,1,0.36,1);
+    z-index: 25; background: transparent; border: none; padding: 0; cursor: pointer;
+  }
+  .env.is-open .flap { transform: rotateX(175deg); -webkit-transform: rotateX(175deg); z-index: 2; pointer-events: none; }
+  .seal {
+    position: absolute; left: 50%; top: 100px; transform: translate(-50%,-50%);
+    width: 58px; height: 58px; border-radius: 999px;
+    background: ${wax.bg}; color: ${wax.ink}; border: 2px solid ${wax.ring};
+    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px; font-weight: 700; transition: opacity 0.3s ease;
+  }
+  .env.is-open .seal { opacity: 0; pointer-events: none; }
+  .btn-main {
+    display: block; width: 100%; padding: 8px 12px; border-radius: 8px;
+    background: ${th.cardAccent}; color: ${th.cardAccentInk};
+    text-align: center; text-decoration: none; font-size: 11.5px; font-weight: 700;
+  }
+  .sub-row { display: flex; gap: 6px; margin-top: 6px; }
+  .btn-sub {
+    flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid ${th.cardBorder};
+    background: transparent; color: ${th.cardInk}; font-size: 10.5px; font-weight: 700;
+    text-align: center; text-decoration: none; cursor: pointer;
+  }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #1c1b18; color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div style="font-size:10px;letter-spacing:0.2em;opacity:0.7;margin-bottom:8px;">${esc(state.envLabel)}</div>
+  <div class="bar">
+    <button id="bOpen" class="ctrl-btn" type="button">封筒を開く</button>
+    <button id="bFlip" class="ctrl-btn" type="button">カードを裏返す</button>
+  </div>
+  <div class="stage">
+    <div id="env" class="env">
+      <div class="env-back"></div>
+      <div class="riser">
+        <div id="card" class="card3d">
+          <div class="face front">
+            <div>
+              <div style="height:2px;background:${th.cardAccent};margin-bottom:10px;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid ${th.cardBorder};color:${th.cardAccent};">${esc(state.frontBadge)}</span>
+                <span class="serif" style="font-weight:700;font-size:14px;color:${th.cardAccent};">${esc(state.frontMark)}</span>
+              </div>
+              <div class="serif" style="font-size:18px;font-weight:700;line-height:1.35;margin-top:10px;">${esc(state.frontTitle)}</div>
+              <div style="font-size:11px;color:${th.cardMuted};margin-top:4px;">${esc(state.frontSubtitle)}</div>
+            </div>
+            <div style="border-top:1px solid ${th.cardBorder};padding-top:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
+              <div style="font-size:10.5px;line-height:1.5;white-space:pre-line;">${esc(state.frontMeta)}</div>
+              <span style="font-size:9.5px;opacity:0.6;white-space:nowrap;">TAP ↻</span>
+            </div>
+          </div>
+          <div class="face back">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="serif" style="font-size:12px;font-weight:700;color:${th.cardAccent};">${esc(state.backHeading)}</span>
+                <span style="font-size:9.5px;opacity:0.6;">BACK ↻</span>
+              </div>
+              <div style="font-size:10.5px;line-height:1.55;margin-top:6px;white-space:pre-line;">${esc(state.backBody)}</div>
+              <div style="font-size:9.5px;color:${th.cardMuted};margin-top:5px;">${esc(state.backNote)}</div>
+            </div>
+            <div>
+              ${state.linkLabel && state.linkUrl ? `<a class="btn-main" href="${esc(state.linkUrl)}" target="_blank" rel="noopener noreferrer">${esc(state.linkLabel)} ↗</a>` : ''}
+              <div class="sub-row">
+                ${state.copyLabel && state.copyValue ? `<button id="bCopy" type="button" class="btn-sub" data-copy="${esc(state.copyValue)}">${esc(state.copyLabel)}</button>` : ''}
+                ${state.showCalendar ? `<a class="btn-sub" href="${esc(calUrl)}" target="_blank" rel="noopener noreferrer">予定に追加</a>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pocket">
+        <svg viewBox="0 0 320 220" style="width:100%;height:100%;display:block;" preserveAspectRatio="none">
+          <path d="M0,50 L160,140 L320,50 L320,220 L0,220 Z" fill="${th.envPocket}" stroke="${th.envBorder}" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <button id="flap" class="flap" type="button" aria-label="封筒を開く">
+        <svg viewBox="0 0 320 140" style="width:100%;height:100%;display:block;" preserveAspectRatio="none">
+          <path d="M2,2 L318,2 L160,124 Z" fill="${th.envFlap}" stroke="${th.envBorder}" stroke-width="1.5"/>
+        </svg>
+        <span class="seal serif">${esc(state.sealText || '綴')}</span>
+      </button>
+    </div>
+  </div>
+  <div style="font-size:11px;color:${th.cardMuted};margin-top:12px;text-align:center;">${esc(state.stageNote)}</div>
+  ${showCredit ? `<div class="serif" style="font-size:10px;color:${th.cardMuted};opacity:0.65;margin-top:6px;">Designed with 綴 — TSUZURI</div>` : ''}
+  <div id="toast" class="toast">コピーしました</div>
+<script>
+(function(){
+  var opened = false, flipped = false;
+  var env = document.getElementById('env');
+  var card = document.getElementById('card');
+  var bOpen = document.getElementById('bOpen');
+  var bFlip = document.getElementById('bFlip');
+  var flap = document.getElementById('flap');
+  function sync(){
+    env.classList.toggle('is-open', opened);
+    card.classList.toggle('is-flipped', opened && flipped);
+    bOpen.textContent = opened ? '封筒を閉じる' : '封筒を開く';
+  }
+  function toggleOpen(){
+    opened = !opened;
+    if(!opened) flipped = false;
+    sync();
+  }
+  flap.addEventListener('click', function(e){ e.stopPropagation(); toggleOpen(); });
+  env.addEventListener('click', function(e){
+    if(opened) return;
+    if(e.target && e.target.closest('#card')) return;
+    toggleOpen();
+  });
+  bOpen.addEventListener('click', toggleOpen);
+  card.addEventListener('click', function(e){
+    if(e && e.target && e.target.closest('a, #bCopy')) return;
+    if(!opened){ opened = true; sync(); return; }
+    flipped = !flipped; sync();
+  });
+  bFlip.addEventListener('click', function(){
+    if(!opened){ opened = true; sync(); setTimeout(function(){ flipped = true; sync(); }, 380); return; }
+    flipped = !flipped; sync();
+  });
+  var bCopy = document.getElementById('bCopy');
+  if(bCopy){
+    bCopy.addEventListener('click', function(e){
+      e.stopPropagation();
+      var val = bCopy.getAttribute('data-copy') || '';
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(val).catch(function(){}); }
+      var ta = document.createElement('textarea');
+      ta.value = val; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch(err){}
+      document.body.removeChild(ta);
+      var t = document.getElementById('toast');
+      t.textContent = '「' + val + '」をコピーしました';
+      t.classList.add('show');
+      setTimeout(function(){ t.classList.remove('show'); }, 2200);
+    });
+  }
+})();
+<\/script>
+</body>
+</html>`;
+      }
+
+      function bindEvents() {
+        const shareModal = document.getElementById('shareModal');
+        let currentShareUrl = '';
+        let currentSheetPngUrl = '';
+
+        async function openShareModal() {
+          shareModal.classList.remove('hidden');
+          shareModal.classList.add('flex');
+
+          const urlInput = document.getElementById('inpShareCardUrl');
+          urlInput.value = '動くカードURLを生成中...';
+          currentShareUrl = await buildShareableCardUrl();
+          urlInput.value = currentShareUrl;
+
+          currentSheetPngUrl = renderCardSheetDataUrl();
+          document.getElementById('imgCardSheetPreview').src = currentSheetPngUrl;
+          document.getElementById('txtStandaloneHtmlCode').value = generateStandaloneHtml();
+        }
+
+        function closeShareModal() {
+          shareModal.classList.add('hidden');
+          shareModal.classList.remove('flex');
+        }
+
+        document.querySelectorAll('.mob-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nav = btn.dataset.mobNav;
+            if (nav === 'share') {
+              openShareModal();
+              return;
+            }
+            setMobileScreen(nav);
+          });
+        });
+
+        document.getElementById('btnMobileQuickPreview').addEventListener('click', () => {
+          setMobileScreen('preview');
+        });
+
+        document.querySelectorAll('.ed-tab').forEach((tab) => {
+          tab.addEventListener('click', () => switchEditorTab(tab.dataset.tab));
+        });
+
+        function toggleEnvelope() {
+          isEnvelopeOpen = !isEnvelopeOpen;
+          if (!isEnvelopeOpen) isCardFlipped = false;
+          renderLivePreview();
+        }
+
+        function flipCard(ev) {
+          if (ev && ev.target && ev.target.closest('a, button')) return;
+          if (!isEnvelopeOpen) {
+            isEnvelopeOpen = true;
+            renderLivePreview();
+            return;
+          }
+          isCardFlipped = !isCardFlipped;
+          renderLivePreview();
+        }
+
+        document.getElementById('envelopeFlapBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleEnvelope();
+        });
+
+        document.getElementById('envelopeShell').addEventListener('click', (e) => {
+          if (isEnvelopeOpen) return;
+          if (e.target && e.target.closest('#card3d')) return;
+          toggleEnvelope();
+        });
+
+        document.getElementById('btnToggleEnvelope').addEventListener('click', toggleEnvelope);
+        document.getElementById('card3d').addEventListener('click', flipCard);
+        document.getElementById('btnFlipCard').addEventListener('click', () => {
+          if (!isEnvelopeOpen) {
+            isEnvelopeOpen = true;
+            renderLivePreview();
+            setTimeout(() => {
+              isCardFlipped = true;
+              renderLivePreview();
+            }, 360);
+            return;
+          }
+          isCardFlipped = !isCardFlipped;
+          renderLivePreview();
+        });
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.preset;
+            if (key === 'vip' && !isPro) {
+              openProModal('「特別招待状」プリセットはPRO版で解放されます。');
+              return;
+            }
+            state = createPresetState(key);
+            if (!isPro) state.themeId = 'kinari';
+            isEnvelopeOpen = true;
+            isCardFlipped = false;
+            saveState();
+            renderControls();
+            renderLivePreview();
+            showToast('プリセットを反映しました');
+          });
+        });
+
+        const bindInput = (id, key, flipPreviewToBack = false) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            if (flipPreviewToBack) {
+              isEnvelopeOpen = true;
+              isCardFlipped = true;
+            }
+            saveState();
+            renderLivePreview();
+          });
+        };
+
+        bindInput('inpEnvLabel', 'envLabel');
+        bindInput('inpStageNote', 'stageNote');
+        bindInput('inpFrontBadge', 'frontBadge');
+        bindInput('inpFrontMark', 'frontMark');
+        bindInput('inpFrontTitle', 'frontTitle');
+        bindInput('inpFrontSubtitle', 'frontSubtitle');
+        bindInput('inpFrontMeta', 'frontMeta');
+        bindInput('inpBackHeading', 'backHeading', true);
+        bindInput('inpBackBody', 'backBody', true);
+        bindInput('inpBackNote', 'backNote', true);
+        bindInput('inpLinkLabel', 'linkLabel', true);
+        bindInput('inpLinkUrl', 'linkUrl', true);
+        bindInput('inpCopyLabel', 'copyLabel', true);
+        bindInput('inpCopyValue', 'copyValue', true);
+        bindInput('inpCalDate', 'calDate', true);
+        bindInput('inpCalTitle', 'calTitle', true);
+        bindInput('inpCalLocation', 'calLocation', true);
+        bindInput('inpFileName', 'fileName');
+        bindInput('inpSealText', 'sealText');
+
+        document.getElementById('chkCalendar').addEventListener('change', (e) => {
+          state.showCalendar = e.target.checked;
+          isEnvelopeOpen = true;
+          isCardFlipped = true;
+          saveState();
+          renderLivePreview();
+        });
+
+        document.querySelectorAll('.seal-quick').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.sealText = btn.dataset.seal;
+            isEnvelopeOpen = false;
+            isCardFlipped = false;
+            saveState();
+            renderControls();
+            renderLivePreview();
+          });
+        });
+
+        document.getElementById('waxColorGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-wax]');
+          if (!btn) return;
+          state.waxColor = btn.dataset.wax;
+          isEnvelopeOpen = false;
+          isCardFlipped = false;
+          saveState();
+          renderControls();
+          renderLivePreview();
+        });
+
+        document.getElementById('themeGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-theme]');
+          if (!btn) return;
+          const th = THEMES.find((t) => t.id === btn.dataset.theme);
+          if (!th) return;
+          if (!th.free && !isPro) {
+            openProModal(`装丁テーマ「${th.name}」はPRO版で解放されます。`);
+            return;
+          }
+          state.themeId = th.id;
+          saveState();
+          renderControls();
+          renderLivePreview();
+        });
+
+        document.getElementById('selMotion').addEventListener('change', (e) => {
+          state.motion = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        document.getElementById('rngFlipSpeed').addEventListener('input', (e) => {
+          state.flipSpeed = Number(e.target.value);
+          document.getElementById('lblFlipSec').textContent = state.flipSpeed.toFixed(2);
+          saveState();
+          renderLivePreview();
+        });
+
+        document.getElementById('chkGrain').addEventListener('change', (e) => {
+          state.grain = e.target.checked;
+          saveState();
+          renderLivePreview();
+        });
+
+        document.getElementById('chkHideCredit').addEventListener('change', (e) => {
+          if (!isPro) {
+            e.target.checked = false;
+            openProModal('クレジット非表示はPRO版で解放されます。');
+            return;
+          }
+          state.hideCredit = e.target.checked;
+          saveState();
+          renderLivePreview();
+        });
+
+        document.getElementById('btnSaveJson').addEventListener('click', () => {
+          if (!isPro) {
+            openProModal('JSONデータの保存・読み込みはPRO版で解放されます。');
+            return;
+          }
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${(state.fileName || 'tsuzuri-card').replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSONデータを保存しました');
+        });
+
+        document.getElementById('inpLoadJson').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          if (!isPro) {
+            openProModal('JSONデータの読み込みはPRO版で解放されます。');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              state = Object.assign(createPresetState('exhibition'), parsed);
+              saveState();
+              renderControls();
+              renderLivePreview();
+              showToast('JSONデータを読み込みました');
+            } catch (err) {
+              showToast('JSONファイルを読み込めませんでした');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        function doReset() {
+          if (!confirm('現在の入力内容をリセットして、初期状態に戻しますか？')) return;
+          state = createPresetState('exhibition');
+          isEnvelopeOpen = false;
+          isCardFlipped = false;
+          saveState();
+          renderControls();
+          renderLivePreview();
+          showToast('初期値に戻しました');
+        }
+
+        document.getElementById('btnReset').addEventListener('click', doReset);
+        document.getElementById('btnResetMobile').addEventListener('click', doReset);
+
+        document.getElementById('btnExportHtml').addEventListener('click', openShareModal);
+        document.getElementById('btnQuickShareBottom').addEventListener('click', openShareModal);
+        document.getElementById('btnCloseShareModal').addEventListener('click', closeShareModal);
+        shareModal.addEventListener('click', (e) => {
+          if (e.target === shareModal) closeShareModal();
+        });
+
+        document.querySelectorAll('.share-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.shareTab;
+            document.querySelectorAll('.share-tab-btn').forEach((b) => {
+              const on = b.dataset.shareTab === target;
+              b.className = on
+                ? 'share-tab-btn py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1c1b18] shadow-2xs cursor-pointer'
+                : 'share-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-[#5e584d] cursor-pointer';
+            });
+            document.querySelectorAll('.share-pane').forEach((p) => {
+              p.classList.toggle('hidden', p.id !== `sharePane-${target}`);
+            });
+          });
+        });
+
+        document.getElementById('btnCopyShareUrl').addEventListener('click', () => {
+          if (!currentShareUrl) return;
+          copyToClipboard(currentShareUrl);
+          showToast('動くカードURLをコピーしました！LINEやSNSに貼れます');
+        });
+
+        document.getElementById('btnNativeShareUrl').addEventListener('click', async () => {
+          if (!currentShareUrl) return;
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: state.frontTitle || '綴 — TSUZURI カード',
+                text: `${state.frontTitle || 'ご案内'}（封筒をタップしてご覧ください）`,
+                url: currentShareUrl,
+              });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          copyToClipboard(currentShareUrl);
+          showToast('URLをコピーしました！送りたい相手に貼り付けてください');
+        });
+
+        document.getElementById('btnTestViewerMode').addEventListener('click', () => {
+          closeShareModal();
+          studioBackupState = JSON.parse(JSON.stringify(state));
+          isViewerMode = true;
+          isEnvelopeOpen = false;
+          isCardFlipped = false;
+          document.body.classList.add('is-viewer-mode');
+          document.getElementById('viewerTestReturnBar').classList.remove('hidden');
+          renderLivePreview();
+          showToast('受け取り手の画面です。封蝋をタップしてみてください');
+        });
+
+        document.getElementById('btnExitViewerTest').addEventListener('click', () => {
+          isViewerMode = false;
+          if (studioBackupState) state = studioBackupState;
+          document.body.classList.remove('is-viewer-mode');
+          document.getElementById('viewerTestReturnBar').classList.add('hidden');
+          renderControls();
+          renderLivePreview();
+        });
+
+        document.getElementById('btnSaveOrSharePng').addEventListener('click', async () => {
+          if (!currentSheetPngUrl) currentSheetPngUrl = renderCardSheetDataUrl();
+          const cleanName = (state.fileName || 'tsuzuri-card').replace(/[^a-zA-Z0-9_\-\u3040-\u30ff\u4e00-\u9faf]/g, '_') || 'tsuzuri-card';
+          try {
+            const res = await fetch(currentSheetPngUrl);
+            const blob = await res.blob();
+            const file = new File([blob], `${cleanName}.png`, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: state.frontTitle || 'カード画像' });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          const a = document.createElement('a');
+          a.href = currentSheetPngUrl;
+          a.download = `${cleanName}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('PNG画像を書き出しました（iPhoneは上の画像を長押しでも保存可）');
+        });
+
+        document.getElementById('btnDownloadStandaloneHtml').addEventListener('click', async () => {
+          const html = generateStandaloneHtml();
+          const cleanName = (state.fileName || 'tsuzuri-card').replace(/[^a-zA-Z0-9_\-\u3040-\u30ff\u4e00-\u9faf]/g, '_') || 'tsuzuri-card';
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${cleanName}.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast(`${cleanName}.html を保存しました`);
+        });
+
+        document.getElementById('btnCopyStandaloneHtml').addEventListener('click', () => {
+          copyToClipboard(generateStandaloneHtml());
+          showToast('HTMLコードをコピーしました');
+        });
+
+        document.getElementById('btnOpenProModal').addEventListener('click', () => openProModal());
+        document.getElementById('btnCloseProModal').addEventListener('click', closeProModal);
+        document.getElementById('btnCancelPro').addEventListener('click', closeProModal);
+        document.getElementById('proModal').addEventListener('click', (e) => {
+          if (e.target.id === 'proModal') closeProModal();
+        });
+
+        document.getElementById('proForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = (document.getElementById('inpPasscode').value || '').trim().toUpperCase();
+          if (VALID_PASSCODES.includes(code)) {
+            isPro = true;
+            try {
+              localStorage.setItem(PRO_KEY, 'true');
+            } catch (err) {}
+            renderControls();
+            renderLivePreview();
+            closeProModal();
+            showToast('PRO版を解放しました！全8テーマ・特別招待状が使えます');
+          } else {
+            document.getElementById('proFeedback').textContent = 'パスコードが一致しません。前後の空白をご確認ください。';
+            document.getElementById('proFeedback').className = 'text-xs mt-1 text-[#9e282c] font-semibold';
+          }
+        });
+      }
+
+      async function boot() {
+        bindEvents();
+        if (window.location.hash && window.location.hash.startsWith('#c=')) {
+          try {
+            const sharedCard = await decodeCardFromHash(window.location.hash);
+            if (sharedCard) {
+              state = sharedCard;
+              isViewerMode = true;
+              isEnvelopeOpen = false;
+              isCardFlipped = false;
+              document.body.classList.add('is-viewer-mode');
+              document.title = `${state.frontTitle || 'ご案内'}｜綴 — TSUZURI`;
+            }
+          } catch (err) {}
+        }
+        renderControls();
+        renderLivePreview();
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
