@@ -79,8 +79,11 @@
     }
 
     .paper-grain {
-      background-image: radial-gradient(rgba(28, 25, 20, 0.055) 0.8px, transparent 0.8px);
-      background-size: 12px 12px;
+      background-image:
+        radial-gradient(rgba(28, 25, 20, 0.05) 0.75px, transparent 0.75px),
+        radial-gradient(rgba(140, 107, 50, 0.06) 0.6px, transparent 0.6px);
+      background-size: 13px 13px, 29px 29px;
+      background-position: 0 0, 7px 11px;
     }
 
     .phone-frame {
@@ -133,10 +136,13 @@
     .envelope-back {
       position: absolute;
       inset: 0;
-      border-radius: 13px;
+      border-radius: 10px;
       background-color: var(--env-back);
       border: 1.5px solid var(--env-border);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16);
+      box-shadow:
+        0 18px 36px -8px rgba(20, 16, 10, 0.26),
+        0 4px 10px rgba(20, 16, 10, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
       z-index: 1;
     }
 
@@ -237,7 +243,7 @@
       inset: 0;
       z-index: 15;
       pointer-events: none;
-      border-radius: 13px;
+      border-radius: 10px;
       overflow: hidden;
     }
 
@@ -250,7 +256,7 @@
       left: 0;
       right: 0;
       top: 0;
-      height: 138px;
+      height: 140px;
       transform-origin: top center;
       -webkit-transform-origin: top center;
       transform: rotateX(0deg);
@@ -272,24 +278,39 @@
       pointer-events: none;
     }
 
+    /* 立体シーリングワックス（封蝋） */
     .wax-seal-badge {
       position: absolute;
       left: 50%;
-      top: 98px;
+      top: 104px;
       transform: translate(-50%, -50%);
-      width: 58px;
-      height: 58px;
-      border-radius: 9999px;
-      background-color: var(--seal-bg);
-      color: var(--seal-ink);
-      border: 2px solid var(--seal-ring);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      width: 68px;
+      height: 68px;
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: transform 0.3s ease, opacity 0.35s ease;
+      filter: drop-shadow(0 6px 10px rgba(20, 12, 8, 0.36)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+    }
+
+    .wax-seal-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .wax-seal-char {
+      position: relative;
+      z-index: 2;
+      color: var(--seal-ink);
       font-size: 21px;
       font-weight: 700;
-      transition: transform 0.3s ease, opacity 0.35s ease;
+      letter-spacing: -0.02em;
+      text-shadow:
+        0 -1px 1px rgba(0, 0, 0, 0.45),
+        0 1px 1px rgba(255, 255, 255, 0.35);
+      opacity: 0.92;
     }
 
     .envelope-shell.is-open .wax-seal-badge {
@@ -299,11 +320,11 @@
 
     @keyframes sealPulse {
       0%, 100% { transform: translate(-50%, -50%) scale(1); }
-      50% { transform: translate(-50%, -50%) scale(1.07); }
+      50% { transform: translate(-50%, -50%) scale(1.06); }
     }
 
     .envelope-shell:not(.is-open) .wax-seal-badge {
-      animation: sealPulse 2.5s ease-in-out infinite;
+      animation: sealPulse 2.6s ease-in-out infinite;
     }
 
     .mobile-bottom-nav {
@@ -361,7 +382,7 @@
     <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
       <!-- ポータルサイトへの戻り導線付きロゴ -->
       <a href="https://creativela-portal.creativela.workers.dev/" title="CreativeLA トップへ戻る" class="flex items-center gap-2.5 min-w-0 group">
-        <div class="w-8 h-8 rounded-full bg-[#9e282c] group-hover:bg-[#1c1b18] text-[#fff6f5] border border-[#e07a7e] flex items-center justify-center font-mincho font-bold text-sm shrink-0 transition">
+        <div class="w-8 h-8 rounded-full bg-[#9e282c] group-hover:bg-[#1c1b18] text-[#fff6f5] border border-[#e07a7e] flex items-center justify-center font-mincho font-bold text-sm shrink-0 transition shadow-xs">
           綴
         </div>
         <div class="min-w-0">
@@ -749,23 +770,120 @@
                 </div>
               </div>
 
+              <!-- 和紙・金箔あしらい封筒ポケット -->
               <div class="envelope-pocket">
                 <svg viewBox="0 0 320 214" class="w-full h-full block" preserveAspectRatio="none">
-                  <path d="M0,48 L160,136 L320,48 L320,214 L0,214 Z" fill="var(--env-pocket)" stroke="var(--env-border)" stroke-width="1.5" />
-                  <path d="M6,212 L160,118 L314,212 Z" fill="var(--env-back)" opacity="0.45" />
+                  <defs>
+                    <filter id="washiGrainPocket" x="0%" y="0%" width="100%" height="100%">
+                      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise" />
+                      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.045 0" in="noise" result="coloredNoise" />
+                      <feComposite operator="in" in2="SourceGraphic" />
+                    </filter>
+                    <linearGradient id="pocketFoldShadow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#000000" stop-opacity="0.09" />
+                      <stop offset="45%" stop-color="#000000" stop-opacity="0.01" />
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0.06" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- 下部フラップ -->
+                  <path d="M0,214 L160,114 L320,214 Z" fill="var(--env-back)" stroke="var(--env-border)" stroke-width="1.2" />
+                  <!-- 左右フラップ -->
+                  <path d="M0,38 L160,132 L0,214 Z" fill="var(--env-pocket)" stroke="var(--env-border)" stroke-width="1.2" />
+                  <path d="M320,38 L160,132 L320,214 Z" fill="var(--env-pocket)" stroke="var(--env-border)" stroke-width="1.2" />
+                  <!-- 折り目陰影 -->
+                  <path d="M0,38 L160,132 L320,38 L320,214 L0,214 Z" fill="url(#pocketFoldShadow)" />
+                  <!-- 和紙テクスチャ層 -->
+                  <rect width="320" height="214" fill="#8c6b32" filter="url(#washiGrainPocket)" />
+
+                  <!-- 繊細な金箔飾り罫＆和文様（青海波・角紋） -->
+                  <g stroke="var(--card-accent)" fill="none" opacity="0.62">
+                    <!-- 外周二重金箔ライン -->
+                    <rect x="7" y="7" width="306" height="200" rx="6" stroke-width="0.7" />
+                    <rect x="11" y="11" width="298" height="192" rx="4" stroke-width="0.45" />
+                    <!-- 四隅の和風角紋 -->
+                    <path d="M7,19 H19 V7 M11,15 H15 V11" stroke-width="0.75" />
+                    <path d="M313,19 H301 V7 M309,15 H305 V11" stroke-width="0.75" />
+                    <path d="M7,195 H19 V207 M11,199 H15 V203" stroke-width="0.75" />
+                    <path d="M313,195 H301 V207 M309,199 H305 V203" stroke-width="0.75" />
+                    <!-- 下部中央の青海波アクセント -->
+                    <path d="M138,203 A11,11 0 0,1 160,203 A11,11 0 0,1 182,203" stroke-width="0.7" />
+                    <path d="M144,203 A8,8 0 0,1 160,203 A8,8 0 0,1 176,203" stroke-width="0.55" />
+                    <path d="M150,203 A5,5 0 0,1 160,203 A5,5 0 0,1 170,203" stroke-width="0.5" />
+                  </g>
                 </svg>
               </div>
 
+              <!-- 上部フラップ＆立体シーリングワックス -->
               <button
                 id="envelopeFlapBtn"
                 type="button"
                 class="envelope-flap-btn"
                 aria-label="封蝋をタップして封筒を開く"
               >
-                <svg viewBox="0 0 320 138" class="w-full h-full block drop-shadow-xs" preserveAspectRatio="none">
-                  <path d="M2,2 L318,2 L160,122 Z" fill="var(--env-flap)" stroke="var(--env-border)" stroke-width="1.5" stroke-linejoin="round" />
+                <svg viewBox="0 0 320 140" class="w-full h-full block" style="filter: drop-shadow(0 5px 7px rgba(28, 22, 14, 0.16));" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="flapGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+                      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.02" />
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0.06" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M2,2 L318,2 L160,124 Z" fill="var(--env-flap)" stroke="var(--env-border)" stroke-width="1.4" stroke-linejoin="round" />
+                  <path d="M2,2 L318,2 L160,124 Z" fill="url(#flapGrad)" />
+                  <!-- フラップ内側の金箔ライン＆瑞雲・青海波文様 -->
+                  <g stroke="var(--card-accent)" fill="none" opacity="0.68">
+                    <path d="M14,6 L306,6 L160,117 Z" stroke-width="0.65" />
+                    <path d="M24,9 L296,9 L160,112 Z" stroke-width="0.4" />
+                    <!-- 上部中央の青海波 -->
+                    <path d="M140,9 A10,10 0 0,0 160,9 A10,10 0 0,0 180,9" stroke-width="0.65" />
+                    <path d="M146,9 A7,7 0 0,0 160,9 A7,7 0 0,0 174,9" stroke-width="0.5" />
+                    <!-- 左右の瑞雲ライン -->
+                    <path d="M44,24 H66 A3.5,3.5 0 0,1 66,31 H54 A3,3 0 0,0 54,37 H74" stroke-width="0.6" stroke-linecap="round" />
+                    <path d="M276,24 H254 A3.5,3.5 0 0,0 254,31 H266 A3,3 0 0,1 266,37 H246" stroke-width="0.6" stroke-linecap="round" />
+                  </g>
                 </svg>
-                <span id="pvWaxSeal" class="wax-seal-badge font-mincho">綴</span>
+
+                <!-- 立体シーリングワックスバッジ -->
+                <span class="wax-seal-badge" aria-hidden="true">
+                  <svg class="wax-seal-svg" viewBox="0 0 100 100">
+                    <defs>
+                      <radialGradient id="waxBodyGrad" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32" />
+                        <stop offset="45%" stop-color="#ffffff" stop-opacity="0.04" />
+                        <stop offset="85%" stop-color="#000000" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#000000" stop-opacity="0.42" />
+                      </radialGradient>
+                      <radialGradient id="waxInnerWell" cx="50%" cy="55%" r="55%">
+                        <stop offset="0%" stop-color="#000000" stop-opacity="0.16" />
+                        <stop offset="75%" stop-color="#000000" stop-opacity="0.04" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.24" />
+                      </radialGradient>
+                    </defs>
+                    <!-- 溶けて広がった有機的なワックス外周 -->
+                    <path
+                      d="M50,4 C61,4 69,9 77,14 C85,19 92,27 94,37 C96,47 94,56 91,66 C88,76 82,85 73,90 C64,95 54,96 44,95 C34,94 23,90 16,82 C9,74 6,63 6,52 C6,41 9,30 16,21 C23,12 37,4 50,4 Z"
+                      fill="var(--seal-bg)"
+                    />
+                    <path
+                      d="M50,4 C61,4 69,9 77,14 C85,19 92,27 94,37 C96,47 94,56 91,66 C88,76 82,85 73,90 C64,95 54,96 44,95 C34,94 23,90 16,82 C9,74 6,63 6,52 C6,41 9,30 16,21 C23,12 37,4 50,4 Z"
+                      fill="url(#waxBodyGrad)"
+                    />
+                    <!-- 外周の盛り上がりハイライト＆影 -->
+                    <path
+                      d="M50,6.5 C60,6.5 68,11 75.5,15.5 C83,20 89.5,28 91.5,37.5 C93.5,47 91.5,55.5 88.5,65 C85.5,74.5 80,83 71.5,87.8 C63,92.5 53.5,93.5 44,92.5 C34.5,91.5 24.5,87.8 18,80.3 C11.5,72.8 8.5,62.5 8.5,52 C8.5,41.5 11.5,31 18,22.5 C24.5,14 38,6.5 50,6.5 Z"
+                      fill="none"
+                      stroke="var(--seal-ring)"
+                      stroke-width="1.3"
+                      opacity="0.55"
+                    />
+                    <!-- スタンプ押印の凹み枠（二重円） -->
+                    <circle cx="50" cy="50" r="31" fill="url(#waxInnerWell)" stroke="#000000" stroke-opacity="0.28" stroke-width="2" />
+                    <circle cx="50" cy="50" r="29.5" fill="none" stroke="var(--seal-ring)" stroke-opacity="0.45" stroke-width="1" />
+                    <circle cx="50" cy="50" r="25.5" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="0.8" stroke-dasharray="2 2" />
+                  </svg>
+                  <span id="pvWaxSeal" class="wax-seal-char font-mincho">綴</span>
+                </span>
               </button>
             </div>
           </div>
@@ -843,7 +961,6 @@
           <li>編集データのJSON保存・再読み込み</li>
         </ul>
         <div class="pt-1.5">
-          <!-- ▼ ここに『綴 — TSUZURI』専用のnote記事URLを設定してください -->
           <a
             href="https://note.com/masa_ai25/n/na85d5e298ba9?sub_rt=share_pw"
             target="_blank"
@@ -1014,7 +1131,6 @@
     (function () {
       'use strict';
 
-      // 個別PROコード（ランダム英数字） ＋ 全ツール共通PROパス対応
       const VALID_PASSCODES = ['TSUZURI-Q6L9-W3Y5', 'CLA-ALL-2026'];
       const STORAGE_KEY = 'tsuzuri_studio_v3';
       const PRO_KEY = 'tsuzuri_pro_unlocked_v1';
@@ -1938,9 +2054,9 @@
   }
   .env { position: relative; width: 100%; height: 220px; user-select: none; touch-action: manipulation; }
   .env-back {
-    position: absolute; inset: 0; border-radius: 13px;
+    position: absolute; inset: 0; border-radius: 10px;
     background: ${th.envBack}; border: 1.5px solid ${th.envBorder};
-    box-shadow: 0 16px 36px rgba(0,0,0,0.18); z-index: 1;
+    box-shadow: 0 18px 36px -8px rgba(20,16,10,0.26), 0 4px 10px rgba(20,16,10,0.10); z-index: 1;
   }
   .riser {
     position: absolute; left: 10px; right: 10px; bottom: 12px; height: 236px;
@@ -1965,7 +2081,7 @@
   .back { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); z-index: 1; pointer-events: none; }
   .card3d.is-flipped .front { transform: rotateY(-180deg); -webkit-transform: rotateY(-180deg); pointer-events: none; z-index: 1; }
   .card3d.is-flipped .back { transform: rotateY(0deg); -webkit-transform: rotateY(0deg); pointer-events: auto; z-index: 3; }
-  .pocket { position: absolute; inset: 0; z-index: 15; pointer-events: none; border-radius: 13px; overflow: hidden; }
+  .pocket { position: absolute; inset: 0; z-index: 15; pointer-events: none; border-radius: 10px; overflow: hidden; }
   .env.is-open .pocket { z-index: 12; }
   .flap {
     position: absolute; left: 0; right: 0; top: 0; height: 140px;
@@ -1975,12 +2091,14 @@
   }
   .env.is-open .flap { transform: rotateX(175deg); -webkit-transform: rotateX(175deg); z-index: 2; pointer-events: none; }
   .seal {
-    position: absolute; left: 50%; top: 100px; transform: translate(-50%,-50%);
-    width: 58px; height: 58px; border-radius: 999px;
-    background: ${wax.bg}; color: ${wax.ink}; border: 2px solid ${wax.ring};
-    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 21px; font-weight: 700; transition: opacity 0.3s ease;
+    position: absolute; left: 50%; top: 104px; transform: translate(-50%,-50%);
+    width: 68px; height: 68px; display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.3s ease;
+    filter: drop-shadow(0 6px 10px rgba(20,12,8,0.36));
+  }
+  .seal-char {
+    position: relative; z-index: 2; color: ${wax.ink}; font-size: 21px; font-weight: 700;
+    text-shadow: 0 -1px 1px rgba(0,0,0,0.45), 0 1px 1px rgba(255,255,255,0.35);
   }
   .env.is-open .seal { opacity: 0; pointer-events: none; }
   .btn-main {
@@ -2048,15 +2166,33 @@
         </div>
       </div>
       <div class="pocket">
-        <svg viewBox="0 0 320 220" style="width:100%;height:100%;display:block;" preserveAspectRatio="none">
-          <path d="M0,50 L160,140 L320,50 L320,220 L0,220 Z" fill="${th.envPocket}" stroke="${th.envBorder}" stroke-width="1.5"/>
+        <svg viewBox="0 0 320 214" style="width:100%;height:100%;display:block;" preserveAspectRatio="none">
+          <path d="M0,214 L160,114 L320,214 Z" fill="${th.envBack}" stroke="${th.envBorder}" stroke-width="1.2"/>
+          <path d="M0,38 L160,132 L0,214 Z" fill="${th.envPocket}" stroke="${th.envBorder}" stroke-width="1.2"/>
+          <path d="M320,38 L160,132 L320,214 Z" fill="${th.envPocket}" stroke="${th.envBorder}" stroke-width="1.2"/>
+          <g stroke="${th.cardAccent}" fill="none" opacity="0.62">
+            <rect x="7" y="7" width="306" height="200" rx="6" stroke-width="0.7"/>
+            <rect x="11" y="11" width="298" height="192" rx="4" stroke-width="0.45"/>
+            <path d="M138,203 A11,11 0 0,1 160,203 A11,11 0 0,1 182,203" stroke-width="0.7"/>
+          </g>
         </svg>
       </div>
       <button id="flap" class="flap" type="button" aria-label="封筒を開く">
         <svg viewBox="0 0 320 140" style="width:100%;height:100%;display:block;" preserveAspectRatio="none">
-          <path d="M2,2 L318,2 L160,124 Z" fill="${th.envFlap}" stroke="${th.envBorder}" stroke-width="1.5"/>
+          <path d="M2,2 L318,2 L160,124 Z" fill="${th.envFlap}" stroke="${th.envBorder}" stroke-width="1.4"/>
+          <g stroke="${th.cardAccent}" fill="none" opacity="0.68">
+            <path d="M14,6 L306,6 L160,117 Z" stroke-width="0.65"/>
+            <path d="M140,9 A10,10 0 0,0 160,9 A10,10 0 0,0 180,9" stroke-width="0.65"/>
+          </g>
         </svg>
-        <span class="seal serif">${esc(state.sealText || '綴')}</span>
+        <span class="seal">
+          <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;">
+            <path d="M50,4 C61,4 69,9 77,14 C85,19 92,27 94,37 C96,47 94,56 91,66 C88,76 82,85 73,90 C64,95 54,96 44,95 C34,94 23,90 16,82 C9,74 6,63 6,52 C6,41 9,30 16,21 C23,12 37,4 50,4 Z" fill="${wax.bg}"/>
+            <circle cx="50" cy="50" r="31" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
+            <circle cx="50" cy="50" r="29.5" fill="none" stroke="${wax.ring}" stroke-opacity="0.5" stroke-width="1"/>
+          </svg>
+          <span class="seal-char serif">${esc(state.sealText || '綴')}</span>
+        </span>
       </button>
     </div>
   </div>
